@@ -37,6 +37,14 @@ export class AuditorTodoViewComponent implements OnInit, OnDestroy {
         this.todoService.connectToRoom(chatId);
       }
     });
+
+    // Автоскролл наверх при возникновении ошибки сокета (если не открыта модалка)
+    effect(() => {
+      const err = this.todoService.errorMessage();
+      if (err && !this.isCreateModalOpen() && !this.editingTodo()) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
   }
 
   // Отфильтрованный и отсортированный список

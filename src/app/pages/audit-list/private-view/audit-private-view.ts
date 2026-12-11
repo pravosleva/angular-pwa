@@ -194,6 +194,14 @@ export class AuditPrivateViewComponent implements OnDestroy {
     effect(() => {
       localStorage.setItem(ITEM_BOOKMARKS_KEY, JSON.stringify(this.itemBookmarks()));
     });
+
+    // Автоскролл наверх к баннеру при возникновении любой ошибки (если не открыта модалка)
+    effect(() => {
+      const err = this.socketService.errorMessage();
+      if (err && !this.isCreateModalOpen() && !this.isEditModalOpen()) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
   }
 
   public isAuditBookmarked(auditId: string): boolean {

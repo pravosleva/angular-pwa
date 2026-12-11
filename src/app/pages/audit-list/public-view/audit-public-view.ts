@@ -149,6 +149,13 @@ export class AuditPublicViewComponent implements OnDestroy {
     effect(() => {
       localStorage.setItem(ITEM_BOOKMARKS_KEY, JSON.stringify(this.itemBookmarks()));
     });
+
+    // Автоскролл наверх к баннеру при появлении ошибки сокета
+    effect(() => {
+      if (this.socketService.errorMessage()) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
   }
 
   ngOnDestroy(): void {
