@@ -74,23 +74,29 @@
         ★ Избранные страницы:
       </div>
 
-      <div class="flex gap-2 overflow-x-auto px-4 md:px-0 pb-1 custom-scrollbar">
+      <div class="flex items-center gap-2.5 overflow-x-auto md:overflow-visible md:flex-wrap snap-x snap-mandatory md:snap-none scroll-pl-4 md:scroll-pl-0 scroll-smooth px-4 md:px-0 pb-1 md:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         @for (bm of roomBookmarks(); track bm.tg_chat_id) {
         <div [routerLink]="['/audit-list', bm.tg_chat_id, 'public']"
-          class="flex items-center gap-2 px-3 py-1.5 border rounded-xl font-mono text-xs cursor-pointer select-none transition-all active:scale-95 whitespace-nowrap shrink-0"
+          class="snap-start flex items-center gap-3 pl-3.5 pr-2 py-2 border rounded-2xl font-mono text-xs cursor-pointer select-none transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
           [ngClass]="bm.tg_chat_id === tg_chat_id()
-            ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-300 font-bold'
+            ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-300 font-bold ring-1 ring-emerald-500/20'
             : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:border-neutral-700 hover:text-neutral-200'">
 
-          <div class="flex flex-col text-left leading-tight">
-            <span class="text-[10px] opacity-80 font-sans truncate max-w-[130px]">{{ bm.label }}</span>
-            <span>#{{ bm.tg_chat_id }}</span>
+          <div class="flex flex-col text-left leading-snug">
+            <span class="text-xs opacity-90 font-sans font-semibold truncate max-w-[140px]">{{ bm.label }}</span>
+            <span class="text-[11px] opacity-75">#{{ bm.tg_chat_id }}</span>
           </div>
 
-          <button (click)="removeRoomBookmark(bm.tg_chat_id, $event)" title="Удалить"
-            class="w-5 h-5 rounded-md hover:bg-red-950/50 text-neutral-500 hover:text-red-400 flex items-center justify-center text-[10px] ml-1 bg-neutral-950/60 border border-neutral-800">
-            ✕
-          </button>
+          <div class="flex items-center gap-1.5 ml-1">
+            <button (click)="editRoomBookmark(bm, $event)" title="Переименовать страницу"
+              class="w-8 h-8 rounded-xl bg-neutral-950/80 hover:bg-emerald-950/60 border border-neutral-800 text-neutral-400 hover:text-emerald-300 flex items-center justify-center text-xs transition-all active:scale-90">
+              ✏️
+            </button>
+            <button (click)="removeRoomBookmark(bm.tg_chat_id, $event)" title="Удалить из избранного"
+              class="w-8 h-8 rounded-xl bg-neutral-950/80 hover:bg-red-950/50 border border-neutral-800 text-neutral-400 hover:text-red-400 flex items-center justify-center text-xs transition-all active:scale-90">
+              🗑️
+            </button>
+          </div>
         </div>
         }
       </div>
@@ -104,23 +110,23 @@
         📌 Закреплённые аудиты:
       </div>
 
-      <div class="flex gap-2 overflow-x-auto px-4 md:px-0 pb-1 custom-scrollbar">
+      <div class="flex items-center gap-2.5 overflow-x-auto md:overflow-visible md:flex-wrap snap-x snap-mandatory md:snap-none scroll-pl-4 md:scroll-pl-0 scroll-smooth px-4 md:px-0 pb-1 md:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         @for (bm of itemBookmarks(); track bm.tg_chat_id + '_' + bm.auditId) {
         <div [routerLink]="['/audit-list', bm.tg_chat_id, 'public']"
           [queryParams]="{ audit: bm.auditId }"
-          class="flex items-center gap-2 px-3 py-1.5 border rounded-xl font-mono text-xs cursor-pointer select-none transition-all active:scale-95 whitespace-nowrap shrink-0"
+          class="snap-start flex items-center gap-3 pl-3.5 pr-2 py-2 border rounded-2xl font-mono text-xs cursor-pointer select-none transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
           [ngClass]="bm.tg_chat_id === tg_chat_id() && bm.auditId === selectedAuditId()
-            ? 'bg-amber-950/40 border-amber-500/60 text-amber-300 font-bold'
+            ? 'bg-amber-950/40 border-amber-500/60 text-amber-300 font-bold ring-1 ring-amber-500/20'
             : 'bg-neutral-900 border-neutral-800 text-neutral-300 hover:border-neutral-700'">
 
-          <div class="flex flex-col text-left leading-tight">
-            <span class="text-[11px] font-sans font-bold truncate max-w-[150px]">{{ bm.auditName }}</span>
-            <span class="text-[9px] text-neutral-500">#{{ bm.tg_chat_id }}</span>
+          <div class="flex flex-col text-left leading-snug">
+            <span class="text-xs font-sans font-semibold truncate max-w-[160px]">{{ bm.auditName }}</span>
+            <span class="text-[10px] text-neutral-500">#{{ bm.tg_chat_id }}</span>
           </div>
 
-          <button (click)="removeItemBookmark(bm, $event)" title="Открепить"
-            class="w-5 h-5 rounded-md hover:bg-red-950/50 text-neutral-500 hover:text-red-400 flex items-center justify-center text-[10px] ml-1 bg-neutral-950/60 border border-neutral-800">
-            ✕
+          <button (click)="removeItemBookmark(bm, $event)" title="Открепить аудит"
+            class="w-8 h-8 rounded-xl bg-neutral-950/80 hover:bg-red-950/50 border border-neutral-800 text-neutral-400 hover:text-red-400 flex items-center justify-center text-xs ml-1 transition-all active:scale-90">
+            🗑️
           </button>
         </div>
         }

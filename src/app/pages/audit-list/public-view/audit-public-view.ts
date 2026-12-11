@@ -242,4 +242,17 @@ export class AuditPublicViewComponent implements OnDestroy {
       setTimeout(() => this.isLinkCopied.set(false), 2000);
     });
   }
+
+  public editRoomBookmark(bm: IAuditRoomBookmark, event: Event): void {
+    event.stopPropagation();
+    const newLabel = prompt('Новое название страницы в избранном:', bm.label);
+    if (newLabel === null || !newLabel.trim()) return;
+
+    this.roomBookmarks.update((prev) =>
+      prev.map((item) =>
+        item.tg_chat_id === bm.tg_chat_id ? { ...item, label: newLabel.trim() } : item
+      )
+    );
+  }
+
 }
