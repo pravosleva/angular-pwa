@@ -44,10 +44,12 @@
         </h2>
       </div>
 
-      <button (click)="openCreateModal()" [disabled]="!todoService.isConnected()"
+      <button (click)="openCreateModal()"
+        [disabled]="!todoService.isConnected() || !todoService.isInitialized() || todoService.isLoading()"
         class="px-3.5 py-2 bg-amber-600 hover:bg-amber-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-bold rounded-xl text-xs uppercase font-mono tracking-wider transition-all active:scale-95 shrink-0 text-white">
         + Задача
       </button>
+
     </div>
 
     <!-- Ошибка сокета -->

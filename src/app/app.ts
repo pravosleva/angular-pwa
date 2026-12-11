@@ -1,4 +1,4 @@
-import { Component, signal, OnInit, inject } from '@angular/core';
+import { Component, signal, OnInit, inject, HostListener } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { PwaUpdateService } from './services/pwa-update.service';
 
@@ -7,6 +7,18 @@ import { PwaUpdateService } from './services/pwa-update.service';
   selector: 'app-root',
   template: `
     <router-outlet />
+
+    <!-- Глобальная кнопка Scroll to Top (появляется при скролле > 2 экранов) -->
+    @if (showScrollTop()) {
+    <button (click)="scrollToTop()"
+      title="Наверх"
+      aria-label="Прокрутить наверх"
+      class="fixed bottom-20 md:bottom-8 right-4 md:right-8 z-40 w-11 h-11 rounded-2xl bg-neutral-900/90 hover:bg-neutral-800 backdrop-blur-md border border-neutral-700/80 hover:border-neutral-500 text-neutral-200 shadow-[0_8px_25px_rgba(0,0,0,0.8)] flex items-center justify-center transition-all active:scale-90 animate-fade-in">
+      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7" />
+      </svg>
+    </button>
+    }
 
     <!-- Глобальное уведомление о выходе новой версии PWA -->
     @if (pwaUpdate.isUpdateAvailable()) {
@@ -40,8 +52,24 @@ import { PwaUpdateService } from './services/pwa-update.service';
 export class App implements OnInit {
   protected readonly title = signal('autopark-pwa');
   public readonly pwaUpdate = inject(PwaUpdateService);
+  public readonly showScrollTop = signal<boolean>(false);
+
+  @HostListener('window:scroll')
+  @HostListener('window:resize')
+  public onWindowScroll(): void {
+    const threshold = window.innerHeight * 2;
+    const isBeyondTwoScreens = window.scrollY > threshold;
+
+    if (this.showScrollTop() !== isBeyondTwoScreens) {
+      this.showScrollTop.set(isBeyondTwoScreens);
+    }
+  }
 
   ngOnInit(): void {
     this.pwaUpdate.init();
+  }
+
+  public scrollToTop(): void {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }

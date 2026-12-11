@@ -44,7 +44,8 @@
             </h2>
           </div>
 
-          <button (click)="openCreateModal()" [disabled]="!socketService.isConnected()"
+          <button (click)="openCreateModal()"
+            [disabled]="!socketService.isConnected() || !socketService.isInitialized() || socketService.isLoading()"
             class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-bold rounded-xl text-xs uppercase font-mono tracking-wider transition-all active:scale-95 shrink-0 text-white">
             + Аудит
           </button>
@@ -218,10 +219,12 @@
             <div class="flex gap-2">
               <input type="text"
                 [(ngModel)]="newJobName"
+                [disabled]="!socketService.isConnected() || !socketService.isInitialized() || socketService.isLoading()"
                 (keyup.enter)="submitNewJob(audit.id)"
                 placeholder="Новая задача в чек-лист..."
-                class="flex-1 bg-neutral-950 border border-neutral-800 px-3 py-2 rounded-xl text-xs focus:outline-none focus:border-emerald-500 font-mono text-white" />
-              <button (click)="submitNewJob(audit.id)" [disabled]="!newJobName.trim()"
+                class="flex-1 bg-neutral-950 border border-neutral-800 px-3 py-2 rounded-xl text-xs focus:outline-none focus:border-emerald-500 font-mono text-white disabled:opacity-50" />
+              <button (click)="submitNewJob(audit.id)"
+                [disabled]="!newJobName.trim() || !socketService.isConnected() || !socketService.isInitialized() || socketService.isLoading()"
                 class="px-3 py-2 bg-neutral-800 hover:bg-neutral-700 disabled:opacity-40 rounded-xl text-xs font-mono font-bold text-emerald-400 transition-colors shrink-0">
                 + Задача
               </button>
@@ -255,24 +258,25 @@
                   </div>
                 </div>
 
-                <!-- Нижняя часть: Селект (растягивается на оставшуюся ширину) + Кнопка -->
-                <div class="flex items-center gap-2 pt-2.5 border-t border-emerald-900/30">
+                <!-- Нижняя часть: Селект + Кнопка -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2.5 border-t border-emerald-900/30 w-full">
                   <select [(ngModel)]="syncVariant"
                     [disabled]="isSyncingTemplate()"
-                    class="flex-1 min-w-0 h-9 bg-neutral-900 border border-emerald-900/50 focus:border-emerald-500 px-3 rounded-xl text-xs font-mono text-neutral-100 focus:outline-none cursor-pointer truncate">
+                    class="w-full flex-1 min-w-0 h-9 bg-neutral-900 border border-emerald-900/50 focus:border-emerald-500 pl-3 rounded-xl text-xs font-mono text-neutral-100 focus:outline-none cursor-pointer truncate">
                     @for (opt of syncableTemplateOptions; track opt.value) {
-                    <option [value]="opt.value" class="bg-neutral-900">{{ opt.label }}</option>
+                    <option [value]="opt.value">{{ opt.label }}</option>
                     }
                   </select>
 
                   <button (click)="handleSyncTemplate(audit)"
                     [disabled]="isSyncingTemplate() || !socketService.isConnected()"
                     title="Загрузить недостающие задачи из выбранного шаблона"
-                    class="h-9 px-3.5 bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/50 disabled:opacity-40 rounded-xl text-xs font-mono font-bold text-emerald-300 transition-all active:scale-95 flex items-center gap-1.5 shrink-0 shadow-sm">
+                    class="h-9 px-3.5 bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/50 disabled:opacity-40 rounded-xl text-xs font-mono font-bold text-emerald-300 transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0 shadow-sm">
                     <span [class.animate-spin]="isSyncingTemplate()">{{ isSyncingTemplate() ? '⏳' : '🔄' }}</span>
                     <span>Смержить</span>
                   </button>
                 </div>
+
               </div>
 
               @for (job of audit.jobs; track job.id) {
