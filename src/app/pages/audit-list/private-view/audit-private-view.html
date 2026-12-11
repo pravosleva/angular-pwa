@@ -131,6 +131,14 @@
                   </div>
                 </div>
 
+                <!-- Комментарий аудита (отображается только если заполнен) -->
+                @if (audit.comment?.trim()) {
+                <div class="px-2.5 py-2 bg-neutral-950/80 border border-neutral-800/80 rounded-xl text-[11px] font-mono text-neutral-300 leading-relaxed line-clamp-2">
+                  💬 {{ audit.comment }}
+                </div>
+                }
+
+                <!-- Мини прогресс-бар -->
                 <div class="w-full h-1.5 bg-neutral-950 rounded-full overflow-hidden border border-neutral-800">
                   <div class="h-full transition-all duration-300 rounded-full"
                     [style.width.%]="progress"
@@ -216,18 +224,56 @@
               </button>
             </div>
 
-                        <!-- Список задач (Jobs) -->
+            <!-- Список задач (Jobs) -->
             <div class="space-y-2.5 pt-1">
               <div class="text-[10px] font-mono uppercase text-neutral-400">
                 Чек-лист работ ({{ audit.jobs.length }})
               </div>
 
-              @for (job of audit.jobs; track job.id) {
-              <div class="p-3.5 bg-neutral-950 border border-neutral-850 rounded-xl space-y-2.5">
+              <!-- Панель синхронизации/догрузки пунктов из шаблона -->
+              <div class="p-3 bg-neutral-950/70 border border-neutral-850 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="min-w-0">
+                  <div class="text-[10px] font-mono uppercase text-neutral-400">
+                    Подтянуть новые пункты из шаблона:
+                  </div>
+                  @if (syncFeedbackMessage(); as msg) {
+                  <div class="text-[11px] font-mono text-emerald-400 mt-0.5 animate-fade-in">
+                    ✓ {{ msg }}
+                  </div>
+                  }
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                  <select [(ngModel)]="syncVariant"
+                    [disabled]="isSyncingTemplate()"
+                    class="h-8 bg-neutral-900 border border-neutral-800 px-2.5 rounded-xl text-xs font-mono text-neutral-200 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                    @for (opt of syncableTemplateOptions; track opt.value) {
+                    <option [value]="opt.value">{{ opt.label }}</option>
+                    }
+                  </select>
+
+                  <button (click)="handleSyncTemplate(audit)"
+                    [disabled]="isSyncingTemplate() || !socketService.isConnected()"
+                    title="Загрузить недостающие задачи из выбранного шаблона"
+                    class="h-8 px-3 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 hover:border-emerald-500/50 disabled:opacity-40 rounded-xl text-xs font-mono font-bold text-emerald-400 transition-all active:scale-95 flex items-center gap-1.5">
+                    <span>{{ isSyncingTemplate() ? '⏳' : '🔄' }}</span>
+                    <span>Смержить</span>
+                  </button>
+                </div>
+              </div>
+
+                            @for (job of audit.jobs; track job.id) {
+              @let hasSubjobs = job.subjobs && job.subjobs.length > 0;
+              @let isExpanded = isJobExpanded(job.id);
+              @let subStats = getSubjobsStats(job);
+              @let isAddingSubjob = activeSubjobInputJobId() === job.id;
+
+              <div class="p-3.5 bg-neutral-950 border border-neutral-850 rounded-xl space-y-2.5 transition-all">
+                <!-- Верхняя строка: Статус задачи + Название + Кнопки действий -->
                 <div class="flex items-start justify-between gap-2">
-                  <div (click)="socketService.toggleJobDone(audit.id, job.id)"
+                  <div (click)="handleJobLabelClick(audit.id, job)"
                     class="flex items-start gap-2.5 cursor-pointer select-none flex-1 min-w-0 group">
-                    <span class="text-sm leading-none mt-0.5">
+                    <span class="text-sm leading-none mt-0.5 transition-transform group-active:scale-90">
                       @switch (job.status) {
                         @case (EJobStatus.IS_DONE) { ✅ }
                         @case (EJobStatus.IS_NOT_AVAILABLE) { ⛔ }
@@ -235,7 +281,7 @@
                       }
                     </span>
                     <div class="min-w-0 flex-1">
-                      <div class="text-xs font-bold transition-colors"
+                      <div class="text-xs font-bold transition-colors leading-snug"
                         [ngClass]="job.status === EJobStatus.IS_DONE ? 'text-neutral-500 line-through' : 'text-neutral-200 group-hover:text-white'">
                         {{ job.name }}
                       </div>
@@ -245,10 +291,19 @@
                     </div>
                   </div>
 
-                  <!-- Действия над задачей -->
-                  @let isAddingSubjob = activeSubjobInputJobId() === job.id;
+                  <!-- Действия над задачей (крупные кнопки 32x32) -->
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <!-- Кнопка добавления подзадачи (меняется на крестик отмены, когда инпут открыт) -->
+                    <!-- Кнопка разворачивания/сворачивания (показывается, если есть subjobs) -->
+                    @if (hasSubjobs) {
+                    <button (click)="toggleJobExpand(job.id, $event)"
+                      [title]="isExpanded ? 'Свернуть подзадачи' : 'Развернуть подзадачи'"
+                      class="h-8 px-2.5 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 rounded-xl text-xs font-mono text-neutral-300 transition-all active:scale-95 flex items-center gap-1">
+                      <span>{{ subStats.done }}/{{ subStats.total }}</span>
+                      <span class="text-[10px] transition-transform duration-200" [class.rotate-180]="isExpanded">▼</span>
+                    </button>
+                    }
+
+                    <!-- Кнопка добавления подзадачи -->
                     <button (click)="toggleSubjobInput(job.id)"
                       [title]="isAddingSubjob ? 'Отменить добавление' : 'Добавить подзадачу'"
                       class="h-8 px-2.5 border rounded-xl text-xs font-mono font-bold transition-all active:scale-95 flex items-center justify-center"
@@ -258,7 +313,7 @@
                       {{ isAddingSubjob ? '✕' : '+п/з' }}
                     </button>
 
-                    <!-- Кнопка удаления задачи (иконка урны) -->
+                    <!-- Кнопка удаления задачи -->
                     <button (click)="deleteJob(audit.id, job.id, job.name)"
                       title="Удалить задачу"
                       class="w-8 h-8 bg-neutral-900 hover:bg-red-950/40 border border-neutral-800 hover:border-red-900/50 rounded-xl text-sm transition-all active:scale-95 flex items-center justify-center">
@@ -267,30 +322,46 @@
                   </div>
                 </div>
 
-                <!-- Инпут добавления подзадачи -->
-                @if (activeSubjobInputJobId() === job.id) {
-                <div class="pl-6 flex gap-1.5">
+                <!-- Свёрнутый вид для задач с subjobs: Прогресс-бар + процент -->
+                @if (hasSubjobs && !isExpanded) {
+                <div (click)="toggleJobExpand(job.id, $event)"
+                  class="pl-6 flex items-center gap-2.5 cursor-pointer group pt-0.5">
+                  <div class="flex-1 h-1.5 bg-neutral-900 rounded-full overflow-hidden border border-neutral-800">
+                    <div class="h-full transition-all duration-300 rounded-full"
+                      [style.width.%]="subStats.percent"
+                      [ngClass]="subStats.percent === 100 ? 'bg-emerald-500' : 'bg-blue-500'">
+                    </div>
+                  </div>
+                  <span class="text-[10px] font-mono font-bold shrink-0"
+                    [ngClass]="subStats.percent === 100 ? 'text-emerald-400' : 'text-neutral-400 group-hover:text-neutral-200'">
+                    {{ subStats.percent }}%
+                  </span>
+                </div>
+                }
+
+                <!-- Инпут добавления новой подзадачи (при открытии автоматически показывается) -->
+                @if (isAddingSubjob) {
+                <div class="pl-6 flex gap-1.5 pt-1">
                   <input type="text"
                     [(ngModel)]="newSubjobName"
                     (keyup.enter)="submitNewSubjob(audit.id, job.id)"
                     placeholder="Название подзадачи..."
-                    class="flex-1 bg-neutral-900 border border-neutral-800 px-2.5 py-1.5 rounded-lg text-[11px] focus:outline-none focus:border-emerald-500 font-mono text-white" />
+                    class="flex-1 bg-neutral-900 border border-neutral-800 px-3 py-2 rounded-xl text-xs focus:outline-none focus:border-emerald-500 font-mono text-white" />
                   <button (click)="submitNewSubjob(audit.id, job.id)" [disabled]="!newSubjobName.trim()"
-                    class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 rounded-lg text-[10px] font-mono font-bold text-white">
+                    class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 rounded-xl text-xs font-mono font-bold text-white">
                     ОК
                   </button>
                 </div>
                 }
 
-                <!-- Подзадачи (Subjobs) -->
-                @if (job.subjobs && job.subjobs.length > 0) {
-                <div class="pl-4 sm:pl-6 space-y-1.5 border-l-2 border-neutral-800 ml-1.5 pt-1">
+                <!-- Развёрнутый список подзадач (Subjobs) -->
+                @if (hasSubjobs && isExpanded) {
+                <div class="pl-4 sm:pl-6 space-y-1.5 border-l-2 border-neutral-800 ml-1.5 pt-1 animate-fade-in">
                   @for (sub of job.subjobs; track sub.id) {
                   @let isSubDone = sub.status === ESubjobStatus.IS_DONE;
                   <div (click)="socketService.toggleSubjobDone(audit.id, job.id, sub.id)"
                     class="flex items-start gap-2.5 text-xs sm:text-sm font-mono py-1.5 px-2.5 -mx-2 rounded-xl hover:bg-neutral-900/90 active:bg-neutral-900 cursor-pointer select-none group transition-colors">
 
-                    <!-- Кастомный чекбокс -->
                     <span
                       class="w-4 h-4 mt-[2px] rounded-[5px] border flex items-center justify-center shrink-0 transition-all"
                       [ngClass]="isSubDone
@@ -311,7 +382,6 @@
                   }
                 </div>
                 }
-
               </div>
               } @empty {
               <p class="text-xs font-mono text-neutral-500 text-center py-4">В этом аудите пока нет задач</p>
@@ -353,11 +423,31 @@
               class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl text-sm focus:outline-none focus:border-emerald-500 text-white" />
           </div>
 
-          <label class="flex items-center gap-2.5 bg-neutral-950 border border-neutral-800 p-3 rounded-xl cursor-pointer select-none">
-            <input type="checkbox" [(ngModel)]="useStandardTemplate"
-              class="rounded border-neutral-700 bg-neutral-900 text-emerald-500 focus:ring-emerald-500 w-4 h-4" />
-            <span class="text-xs font-mono text-neutral-300">Загрузить стандартный шаблон работ</span>
-          </label>
+          <!-- Выбор варианта шаблона работ -->
+          <div class="flex flex-col gap-1.5">
+            <label class="text-[10px] font-mono uppercase text-neutral-400">Шаблон чек-листа:</label>
+            <div class="space-y-1.5">
+              @for (opt of templateOptions; track opt.value) {
+              <label
+                class="flex items-center gap-3 p-3 rounded-xl border cursor-pointer select-none transition-all"
+                [ngClass]="selectedTemplateVariant === opt.value
+                  ? 'bg-emerald-950/30 border-emerald-500/60 text-neutral-100'
+                  : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:border-neutral-700'">
+                <input type="radio"
+                  name="auditTemplateVariant"
+                  [value]="opt.value"
+                  [(ngModel)]="selectedTemplateVariant"
+                  class="text-emerald-500 bg-neutral-900 border-neutral-700 focus:ring-emerald-500 w-4 h-4 shrink-0" />
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-mono font-bold leading-tight">{{ opt.label }}</div>
+                  @if (opt.description) {
+                  <div class="text-[10px] font-mono text-neutral-500 mt-0.5 truncate">{{ opt.description }}</div>
+                  }
+                </div>
+              </label>
+              }
+            </div>
+          </div>
 
           <div class="grid grid-cols-2 gap-3 pt-2">
             <button (click)="closeCreateModal()"

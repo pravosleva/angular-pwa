@@ -7,9 +7,10 @@ import {
   TAudit,
   IJob,
   EJobStatus,
-  ESubjobStatus, // <--- Добавляем импорт
+  ESubjobStatus,
   EAuditSocketIncoming,
   EAuditSocketOutgoing,
+  TAuditTemplateVariant,
 } from '../pages/audit-list/audit.types';
 
 @Injectable({
@@ -147,19 +148,23 @@ export class AuditSocketService {
 
   // --- МЕТОДЫ РЕДАКТИРОВАНИЯ ---
 
-  public async createAudit(name: string, description: string, useStandardJobs = true): Promise<void> {
+  public async createAudit(
+    name: string,
+    description: string,
+    templateVariant: TAuditTemplateVariant = '1'
+  ): Promise<void> {
     if (!this.socket || !this.currentRoom) return;
 
     let jobs: IJob[] = [];
-    if (useStandardJobs) {
+    if (templateVariant !== 'none') {
       try {
-        const url = `${this.baseUrl}/express-helper/subprojects/gapi/todo-2023/jobs`;
+        const url = `${this.baseUrl}/express-helper/subprojects/gapi/todo-2023/jobs?variant=${templateVariant}`;
         const res = await firstValueFrom(this.http.post<{ ok: boolean; jobs?: IJob[] }>(url, {}));
         if (res?.ok && Array.isArray(res.jobs)) {
           jobs = res.jobs;
         }
       } catch (err) {
-        console.warn('Не удалось загрузить стандартные задачи, создаем пустой аудит:', err);
+        console.warn(`Не удалось загрузить шаблон (variant=${templateVariant}), создаем пустой аудит:`, err);
       }
     }
 
@@ -214,7 +219,7 @@ export class AuditSocketService {
   public toggleJobDone(auditId: string, jobId: string): void {
     if (!this.socket || !this.currentRoom) return;
 
-    // 1. Optimistic Update: мгновенно переключаем статус задачи в сигнале
+    // 1. Optimistic Update: переключаем статус задачи и синхронно обновляем её subjobs
     this.audits.update((prev) =>
       prev.map((audit) => {
         if (audit.id !== auditId) return audit;
@@ -226,13 +231,26 @@ export class AuditSocketService {
               job.status === EJobStatus.IS_DONE
                 ? EJobStatus.IN_PROGRESS
                 : EJobStatus.IS_DONE;
-            return { ...job, status: nextStatus };
+
+            const nextSubStatus =
+              nextStatus === EJobStatus.IS_DONE
+                ? ESubjobStatus.IS_DONE
+                : ESubjobStatus.IN_PROGRESS;
+
+            return {
+              ...job,
+              status: nextStatus,
+              subjobs: (job.subjobs || []).map((sub) => ({
+                ...sub,
+                status: nextSubStatus,
+              })),
+            };
           }),
         };
       })
     );
 
-    // 2. Отправляем реальную команду на сервер
+    // 2. Отправляем команду на сервер
     this.socket.emit(EAuditSocketIncoming.JOB_TOGGLE_DONE, {
       room: this.currentRoom,
       auditId,
@@ -294,4 +312,46 @@ export class AuditSocketService {
       subjobId,
     });
   }
+
+  public async syncTemplateJobs(
+    audit: TAudit,
+    variant: '1' | '2'
+  ): Promise<{ addedCount: number }> {
+    if (!this.socket || !this.currentRoom) return { addedCount: 0 };
+
+    const url = `${this.baseUrl}/express-helper/subprojects/gapi/todo-2023/jobs?variant=${variant}`;
+    const res = await firstValueFrom(
+      this.http.post<{ ok: boolean; jobs?: IJob[] }>(url, {})
+    );
+
+    if (!res?.ok || !Array.isArray(res.jobs)) {
+      throw new Error('Не удалось получить шаблон задач с сервера');
+    }
+
+    // Собираем множество уже существующих названий (и ID), чтобы не плодить дубликаты
+    const existingNames = new Set(
+      audit.jobs.map((j) => j.name.trim().toLowerCase())
+    );
+    const existingIds = new Set(audit.jobs.map((j) => j.id));
+
+    const missingJobs = res.jobs.filter(
+      (tplJob) =>
+        !existingIds.has(tplJob.id) &&
+        !existingNames.has(tplJob.name.trim().toLowerCase())
+    );
+
+    // Добавляем только недостающие задачи в конец текущего чек-листа
+    for (const job of missingJobs) {
+      this.socket.emit(EAuditSocketIncoming.JOB_ADD, {
+        room: this.currentRoom,
+        auditId: audit.id,
+        name: job.name.trim(),
+        description: job.description || '',
+        subjobs: Array.isArray(job.subjobs) ? job.subjobs : [],
+      });
+    }
+
+    return { addedCount: missingJobs.length };
+  }
+
 }

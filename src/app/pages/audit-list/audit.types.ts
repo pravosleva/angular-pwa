@@ -69,3 +69,29 @@ export interface IAuditItemBookmark {
   auditId: string;
   auditName: string;
 }
+
+export type TAuditTemplateVariant = 'none' | '1' | '2';
+
+export interface IAuditTemplateOption {
+  value: TAuditTemplateVariant;
+  label: string;
+  description?: string;
+}
+
+export const AUDIT_TEMPLATE_OPTIONS: IAuditTemplateOption[] = [
+  {
+    value: 'none',
+    label: 'Пустой аудит',
+    description: 'Создать без предустановленных задач',
+  },
+  {
+    value: '1',
+    label: 'Стандартный шаблон №1',
+    description: 'Базовый чек-лист (variant=1)',
+  },
+  {
+    value: '2',
+    label: 'Расширенный шаблон №2',
+    description: 'Альтернативный чек-лист (variant=2)',
+  },
+];

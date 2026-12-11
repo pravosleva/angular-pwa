@@ -255,4 +255,41 @@ export class AuditPublicViewComponent implements OnDestroy {
     );
   }
 
+  // Множество ID задач, у которых сейчас раскрыты подзадачи (по умолчанию все свёрнуты)
+  public readonly expandedJobIds = signal<Set<string>>(new Set());
+
+  public isJobExpanded(jobId: string): boolean {
+    return this.expandedJobIds().has(jobId);
+  }
+
+  public toggleJobExpand(jobId: string, event?: Event): void {
+    event?.stopPropagation();
+    this.expandedJobIds.update((prev) => {
+      const next = new Set(prev);
+      if (next.has(jobId)) {
+        next.delete(jobId);
+      } else {
+        next.add(jobId);
+      }
+      return next;
+    });
+  }
+
+  // Хелпер прогресса по подзадачам (возвращает done, total и percent)
+  public getSubjobsStats(job: { subjobs?: { status: ESubjobStatus }[] }): {
+    done: number;
+    total: number;
+    percent: number;
+  } {
+    const subs = job.subjobs || [];
+    const total = subs.length;
+    if (total === 0) return { done: 0, total: 0, percent: 0 };
+    const done = subs.filter((s) => s.status === ESubjobStatus.IS_DONE).length;
+    return {
+      done,
+      total,
+      percent: Math.round((done / total) * 100),
+    };
+  }
+
 }

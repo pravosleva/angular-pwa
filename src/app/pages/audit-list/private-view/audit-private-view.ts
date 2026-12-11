@@ -3,7 +3,15 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuditSocketService } from '../../../services/audit-socket.service';
-import { TAudit, EJobStatus, ESubjobStatus, IAuditItemBookmark } from '../audit.types';
+import {
+  TAudit,
+  IJob,
+  EJobStatus,
+  ESubjobStatus,
+  IAuditItemBookmark,
+  TAuditTemplateVariant,
+  AUDIT_TEMPLATE_OPTIONS,
+} from '../audit.types';
 import { AutoResizeDirective } from '../../../shared/directives/auto-resize.directive';
 
 const ITEM_BOOKMARKS_KEY = 'audit_list_item_bookmarks_v1';
@@ -27,6 +35,65 @@ export class AuditPrivateViewComponent implements OnDestroy {
   public readonly lastViewedAuditId = signal<string | null>(null);
   private savedListScrollY = 0;
   private highlightTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  public readonly isSyncingTemplate = signal<boolean>(false);
+  public readonly syncFeedbackMessage = signal<string | null>(null);
+  public syncVariant: '1' | '2' = '1';
+
+  // Фильтруем только реальные шаблоны (без 'none')
+  public readonly syncableTemplateOptions = AUDIT_TEMPLATE_OPTIONS.filter(
+    (opt): opt is { value: '1' | '2'; label: string; description?: string } =>
+      opt.value !== 'none'
+  );
+
+  public async handleSyncTemplate(audit: TAudit): Promise<void> {
+    if (this.isSyncingTemplate()) return;
+    this.isSyncingTemplate.set(true);
+    this.syncFeedbackMessage.set(null);
+
+    try {
+      const { addedCount } = await this.socketService.syncTemplateJobs(
+        audit,
+        this.syncVariant
+      );
+      this.syncFeedbackMessage.set(
+        addedCount > 0
+          ? `Добавлено новых пунктов: ${addedCount}`
+          : 'Все пункты шаблона уже есть в списке'
+      );
+      setTimeout(() => this.syncFeedbackMessage.set(null), 3500);
+    } catch (err: any) {
+      this.socketService.errorMessage.set(
+        err?.message || 'Ошибка синхронизации шаблона'
+      );
+    } finally {
+      this.isSyncingTemplate.set(false);
+    }
+  }
+
+  public handleJobLabelClick(auditId: string, job: IJob): void {
+    const hasSubjobs = Array.isArray(job.subjobs) && job.subjobs.length > 0;
+
+    // Если подзадач нет — переключаем задачу сразу без подтверждения
+    if (!hasSubjobs) {
+      this.socketService.toggleJobDone(auditId, job.id);
+      return;
+    }
+
+    const isCurrentlyDone = job.status === EJobStatus.IS_DONE;
+    const confirmText = isCurrentlyDone
+      ? `Обнулить статус завершённости задачи «${job.name}» и всех её подзадач (${job.subjobs.length} шт.)?`
+      : `Завершить задачу «${job.name}» и отметить выполненными все её подзадачи (${job.subjobs.length} шт.)?`;
+
+    if (!confirm(confirmText)) {
+      return;
+    }
+
+    this.socketService.toggleJobDone(auditId, job.id);
+  }
+
+  public readonly templateOptions = AUDIT_TEMPLATE_OPTIONS;
+  public selectedTemplateVariant: TAuditTemplateVariant = '1';
 
   // Перехват системной кнопки / свайпа "Назад" на мобильных
   @HostListener('window:popstate')
@@ -214,7 +281,7 @@ export class AuditPrivateViewComponent implements OnDestroy {
   public openCreateModal(): void {
     this.createName = '';
     this.createDesc = '';
-    this.useStandardTemplate = true;
+    this.selectedTemplateVariant = '1';
     this.isCreateModalOpen.set(true);
   }
   public closeCreateModal(): void {
@@ -223,7 +290,11 @@ export class AuditPrivateViewComponent implements OnDestroy {
   public async submitCreateAudit(): Promise<void> {
     if (!this.createName.trim() || this.isCreating()) return;
     this.isCreating.set(true);
-    await this.socketService.createAudit(this.createName, this.createDesc, this.useStandardTemplate);
+    await this.socketService.createAudit(
+      this.createName,
+      this.createDesc,
+      this.selectedTemplateVariant
+    );
     this.isCreating.set(false);
     this.closeCreateModal();
   }
@@ -269,4 +340,42 @@ export class AuditPrivateViewComponent implements OnDestroy {
     this.newSubjobName = '';
     this.activeSubjobInputJobId.set(null);
   }
+
+  // Множество ID задач, у которых сейчас раскрыты подзадачи (по умолчанию все свёрнуты)
+  public readonly expandedJobIds = signal<Set<string>>(new Set());
+
+  public isJobExpanded(jobId: string): boolean {
+    return this.expandedJobIds().has(jobId);
+  }
+
+  public toggleJobExpand(jobId: string, event?: Event): void {
+    event?.stopPropagation();
+    this.expandedJobIds.update((prev) => {
+      const next = new Set(prev);
+      if (next.has(jobId)) {
+        next.delete(jobId);
+      } else {
+        next.add(jobId);
+      }
+      return next;
+    });
+  }
+
+  // Хелпер прогресса по подзадачам (возвращает done, total и percent)
+  public getSubjobsStats(job: { subjobs?: { status: ESubjobStatus }[] }): {
+    done: number;
+    total: number;
+    percent: number;
+  } {
+    const subs = job.subjobs || [];
+    const total = subs.length;
+    if (total === 0) return { done: 0, total: 0, percent: 0 };
+    const done = subs.filter((s) => s.status === ESubjobStatus.IS_DONE).length;
+    return {
+      done,
+      total,
+      percent: Math.round((done / total) * 100),
+    };
+  }
+
 }

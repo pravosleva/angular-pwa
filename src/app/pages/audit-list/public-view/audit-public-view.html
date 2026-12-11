@@ -214,6 +214,14 @@
                 </div>
               </div>
 
+              <!-- Комментарий аудита (отображается только если заполнен) -->
+              @if (audit.comment?.trim()) {
+              <div class="px-2.5 py-2 bg-neutral-950/80 border border-neutral-800/80 rounded-xl text-[11px] font-mono text-neutral-300 leading-relaxed line-clamp-2">
+                💬 {{ audit.comment }}
+              </div>
+              }
+
+              <!-- Мини прогресс-бар -->
               <div class="w-full h-1.5 bg-neutral-950 rounded-full overflow-hidden border border-neutral-800">
                 <div class="h-full transition-all duration-300 rounded-full"
                   [style.width.%]="progress"
@@ -278,35 +286,64 @@
               Чек-лист работ ({{ audit.jobs.length }})
             </div>
 
-            @for (job of audit.jobs; track job.id) {
+                        @for (job of audit.jobs; track job.id) {
+            @let hasSubjobs = job.subjobs && job.subjobs.length > 0;
+            @let isExpanded = isJobExpanded(job.id);
+            @let subStats = getSubjobsStats(job);
+
             <div class="p-3.5 bg-neutral-950 border border-neutral-850 rounded-xl space-y-2.5">
-              <div class="flex items-start gap-2.5">
-                <span class="text-sm leading-none mt-0.5">
-                  @switch (job.status) {
-                    @case (EJobStatus.IS_DONE) { ✅ }
-                    @case (EJobStatus.IS_NOT_AVAILABLE) { ⛔ }
-                    @default { ⏳ }
-                  }
-                </span>
-                <div class="min-w-0 flex-1">
-                  <div class="text-xs font-bold"
-                    [ngClass]="job.status === EJobStatus.IS_DONE ? 'text-neutral-400 line-through' : 'text-neutral-200'">
-                    {{ job.name }}
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                  <span class="text-sm leading-none mt-0.5">
+                    @switch (job.status) {
+                      @case (EJobStatus.IS_DONE) { ✅ }
+                      @case (EJobStatus.IS_NOT_AVAILABLE) { ⛔ }
+                      @default { ⏳ }
+                    }
+                  </span>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-xs font-bold leading-snug"
+                      [ngClass]="job.status === EJobStatus.IS_DONE ? 'text-neutral-400 line-through' : 'text-neutral-200'">
+                      {{ job.name }}
+                    </div>
+                    @if (job.description) {
+                    <div class="text-[11px] text-neutral-500 mt-0.5">{{ job.description }}</div>
+                    }
                   </div>
-                  @if (job.description) {
-                  <div class="text-[11px] text-neutral-500 mt-0.5">{{ job.description }}</div>
-                  }
                 </div>
+
+                @if (hasSubjobs) {
+                <button (click)="toggleJobExpand(job.id, $event)"
+                  class="h-7 px-2.5 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 rounded-xl text-[11px] font-mono text-neutral-300 transition-all active:scale-95 flex items-center gap-1 shrink-0">
+                  <span>{{ subStats.done }}/{{ subStats.total }}</span>
+                  <span class="text-[9px] transition-transform duration-200" [class.rotate-180]="isExpanded">▼</span>
+                </button>
+                }
               </div>
 
-              <!-- Подзадачи (Subjobs) -->
-              @if (job.subjobs && job.subjobs.length > 0) {
-              <div class="pl-4 sm:pl-6 space-y-1.5 border-l-2 border-neutral-800 ml-1.5 pt-1">
+              <!-- Свёрнутый прогресс-бар -->
+              @if (hasSubjobs && !isExpanded) {
+              <div (click)="toggleJobExpand(job.id, $event)"
+                class="pl-6 flex items-center gap-2.5 cursor-pointer group pt-0.5">
+                <div class="flex-1 h-1.5 bg-neutral-900 rounded-full overflow-hidden border border-neutral-800">
+                  <div class="h-full transition-all duration-300 rounded-full"
+                    [style.width.%]="subStats.percent"
+                    [ngClass]="subStats.percent === 100 ? 'bg-emerald-500' : 'bg-blue-500'">
+                  </div>
+                </div>
+                <span class="text-[10px] font-mono font-bold shrink-0"
+                  [ngClass]="subStats.percent === 100 ? 'text-emerald-400' : 'text-neutral-400'">
+                  {{ subStats.percent }}%
+                </span>
+              </div>
+              }
+
+              <!-- Развёрнутый список подзадач -->
+              @if (hasSubjobs && isExpanded) {
+              <div class="pl-4 sm:pl-6 space-y-1.5 border-l-2 border-neutral-800 ml-1.5 pt-1 animate-fade-in">
                 @for (sub of job.subjobs; track sub.id) {
                 @let isSubDone = sub.status === ESubjobStatus.IS_DONE;
                 <div class="flex items-start gap-2.5 text-xs sm:text-sm font-mono py-1">
-
-                  <!-- Кастомный readonly-чекбокс -->
                   <span
                     class="w-4 h-4 mt-[2px] rounded-[5px] border flex items-center justify-center shrink-0"
                     [ngClass]="isSubDone
