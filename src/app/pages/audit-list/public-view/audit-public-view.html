@@ -171,13 +171,16 @@
           @for (audit of sortedAudits(); track audit.id) {
             @let progress = socketService.getAuditProgress(audit);
             @let isSelected = selectedAuditId() === audit.id;
+            @let isJustReturned = lastViewedAuditId() === audit.id;
             @let isFav = isAuditBookmarked(audit.id);
 
-            <div (click)="selectAudit(audit.id)"
-              class="p-4 bg-neutral-900 border-y md:border rounded-none md:rounded-2xl cursor-pointer transition-all active:scale-[0.99] space-y-3"
-              [ngClass]="isSelected
-                ? 'border-emerald-500/60 bg-neutral-900/90 ring-1 ring-emerald-500/20'
-                : 'border-neutral-800 hover:border-neutral-700'">
+            <div [id]="'audit-card-' + audit.id" (click)="selectAudit(audit.id)"
+              class="p-4 border-y md:border rounded-none md:rounded-2xl cursor-pointer transition-all duration-500 active:scale-[0.99] space-y-3"
+              [ngClass]="{
+                'bg-neutral-900/90 border-emerald-500/60 ring-1 ring-emerald-500/20': isSelected,
+                'bg-emerald-950/20 border-emerald-500/50 ring-2 ring-emerald-500/30': !isSelected && isJustReturned,
+                'bg-neutral-900 border-neutral-800 hover:border-neutral-700': !isSelected && !isJustReturned
+              }">
 
               <div class="flex justify-between items-start gap-2">
                 <div class="min-w-0 flex-1">

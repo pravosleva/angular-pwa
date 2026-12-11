@@ -1,4 +1,5 @@
 {
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
   "index": "/index.html",
   "assetGroups": [
     {
@@ -22,7 +23,7 @@
       "resources": {
         "files": [
           "/assets/**",
-          "/*.(svg|png|jpg|jpeg|webp|woff2|woff)"
+          "/**/*.(svg|png|jpg|jpeg|webp|woff2|woff)"
         ]
       }
     }

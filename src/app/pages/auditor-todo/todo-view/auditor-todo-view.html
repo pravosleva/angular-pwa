@@ -8,13 +8,13 @@
     <div class="flex items-center justify-between gap-2 px-4 md:px-0">
       <a routerLink="/"
         class="text-xs font-mono text-neutral-400 hover:text-amber-400 transition-colors">
-        ← На главную
+        ← Hub
       </a>
 
       <div class="flex items-center gap-3">
         <a [routerLink]="['/audit-list', tg_chat_id()]"
-          class="text-xs font-mono text-neutral-400 hover:text-emerald-400 transition-colors">
-          AuditList →
+          class="px-2.5 py-1 bg-emerald-950/30 hover:bg-emerald-950/60 border border-emerald-800/40 rounded-full text-[10px] font-mono text-emerald-400 transition-colors">
+          ✅ AuditList
         </a>
 
         <div class="flex items-center gap-1.5 bg-neutral-900 border border-neutral-800 px-2.5 py-1 rounded-full">
@@ -119,9 +119,9 @@
 
     <!-- Лоадер или список задач -->
     @if (!todoService.isInitialized() || todoService.isLoading()) {
-    <div class="p-6 bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl text-center text-sm font-mono text-amber-400 animate-pulse">
-      📡 Загрузка задач аудитора...
-    </div>
+      <div class="p-6 bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl text-center text-sm font-mono text-amber-400 animate-pulse">
+        📡 Загрузка задач аудитора...
+      </div>
     } @else {
     <!-- Список задач (мягко приглушается во время смены страницы) -->
     <div class="space-y-2.5 transition-opacity duration-200"
@@ -149,14 +149,14 @@
             </select>
           </div>
 
-          <div class="flex items-center gap-1 shrink-0">
+          <div class="flex items-center gap-1.5 shrink-0">
             <button (click)="openEditModal(todo)" title="Редактировать"
-              class="p-1.5 bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 text-neutral-400 hover:text-amber-400 rounded-lg text-xs font-mono">
+              class="w-8 h-8 bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 hover:border-amber-500/40 rounded-xl text-sm transition-all active:scale-95 flex items-center justify-center">
               ✏️
             </button>
             <button (click)="deleteTodo(todo)" title="Удалить"
-              class="p-1.5 bg-neutral-950 hover:bg-red-950/40 border border-neutral-800 text-neutral-500 hover:text-red-400 rounded-lg text-xs font-mono">
-              ✕
+              class="w-8 h-8 bg-neutral-950 hover:bg-red-950/40 border border-neutral-800 hover:border-red-900/50 rounded-xl text-sm transition-all active:scale-95 flex items-center justify-center">
+              🗑️
             </button>
           </div>
         </div>
@@ -324,6 +324,35 @@
         <label class="text-[10px] font-mono uppercase text-neutral-400">Описание / Заметка:</label>
         <textarea rows="3" [(ngModel)]="editDescription"
           class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl text-xs focus:outline-none focus:border-amber-500 text-white font-mono resize-none"></textarea>
+      </div>
+
+      <!-- Статус и Приоритет в одну строку -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Селектор статуса -->
+        <div class="flex flex-col gap-1">
+          <label class="text-[10px] font-mono uppercase text-neutral-400">Статус:</label>
+          <select [(ngModel)]="editStatus"
+            class="h-[42px] bg-neutral-950 border border-neutral-800 px-2.5 rounded-xl text-xs font-mono font-bold focus:outline-none focus:border-amber-500 cursor-pointer"
+            [ngClass]="getStatusBadgeClass(editStatus)">
+            @for (st of allStatuses; track st) {
+            <option [value]="st" class="bg-neutral-900 text-neutral-200">{{ statusLabels[st] }}</option>
+            }
+          </select>
+        </div>
+
+        <!-- Блок выбора приоритета (1–5) -->
+        <div class="flex flex-col gap-1">
+          <label class="text-[10px] font-mono uppercase text-neutral-400">Приоритет (1–5):</label>
+          <div class="h-[42px] flex items-center justify-evenly px-3 bg-neutral-950 border border-neutral-800 rounded-xl">
+            @for (star of [1, 2, 3, 4, 5]; track star) {
+            <button type="button" (click)="editPriority = star"
+              class="text-lg leading-none transition-transform active:scale-125"
+              [ngClass]="star <= editPriority ? 'text-amber-400' : 'text-neutral-700 hover:text-neutral-500'">
+              ★
+            </button>
+            }
+          </div>
+        </div>
       </div>
 
       <div class="grid grid-cols-2 gap-3 pt-2">

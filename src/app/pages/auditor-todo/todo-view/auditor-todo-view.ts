@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, input, signal, computed } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, input, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -28,6 +28,15 @@ export class AuditorTodoViewComponent implements OnInit, OnDestroy {
   public readonly selectedNamespace = signal<string | null>(null);
   public readonly selectedStatus = signal<ETodoStatus | null>(null);
   public readonly hideDone = signal<boolean>(false);
+
+  constructor() {
+    effect(() => {
+      const chatId = this.tg_chat_id();
+      if (chatId) {
+        this.todoService.connectToRoom(chatId);
+      }
+    });
+  }
 
   // Отфильтрованный и отсортированный список
   public readonly filteredTodos = computed<ITodo[]>(() => {
@@ -69,6 +78,8 @@ export class AuditorTodoViewComponent implements OnInit, OnDestroy {
   public editNamespace = '';
   public editLabel = '';
   public editDescription = '';
+  public editPriority = 3;
+  public editStatus: ETodoStatus = ETodoStatus.NO_STATUS;
 
   ngOnInit(): void {
     this.todoService.connectToRoom(this.tg_chat_id());
@@ -120,6 +131,8 @@ export class AuditorTodoViewComponent implements OnInit, OnDestroy {
     this.editNamespace = todo.namespace;
     this.editLabel = todo.label;
     this.editDescription = todo.description || todo.descr || '';
+    this.editPriority = todo.priority || 1;
+    this.editStatus = todo.status;
   }
   public closeEditModal(): void {
     this.editingTodo.set(null);
@@ -131,6 +144,8 @@ export class AuditorTodoViewComponent implements OnInit, OnDestroy {
       namespace: this.editNamespace,
       label: this.editLabel,
       description: this.editDescription,
+      priority: this.editPriority,
+      status: this.editStatus,
     });
     this.closeEditModal();
   }

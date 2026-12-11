@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject, input, signal, computed, effect } from '@angular/core';
+import { Component, OnDestroy, inject, input, signal, computed, effect, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -117,13 +117,16 @@ function loadBookmarks(): IAuditItemBookmark[] {
             @for (audit of sortedAudits(); track audit.id) {
               @let progress = socketService.getAuditProgress(audit);
               @let isSelected = selectedAuditId() === audit.id;
+              @let isJustReturned = lastViewedAuditId() === audit.id;
               @let isFav = isAuditBookmarked(audit.id);
 
-              <div (click)="selectAudit(audit.id)"
-                class="p-4 bg-neutral-900 border-y md:border rounded-none md:rounded-2xl cursor-pointer transition-all active:scale-[0.99] space-y-3"
-                [ngClass]="isSelected
-                  ? 'border-emerald-500/60 bg-neutral-900/90 ring-1 ring-emerald-500/20'
-                  : 'border-neutral-800 hover:border-neutral-700'">
+              <div [id]="'audit-card-' + audit.id" (click)="selectAudit(audit.id)"
+                class="p-4 border-y md:border rounded-none md:rounded-2xl cursor-pointer transition-all duration-500 active:scale-[0.99] space-y-3"
+                [ngClass]="{
+                  'bg-neutral-900/90 border-emerald-500/60 ring-1 ring-emerald-500/20': isSelected,
+                  'bg-emerald-950/20 border-emerald-500/50 ring-2 ring-emerald-500/30': !isSelected && isJustReturned,
+                  'bg-neutral-900 border-neutral-800 hover:border-neutral-700': !isSelected && !isJustReturned
+                }">
 
                 <div class="flex justify-between items-start gap-2">
                   <div class="min-w-0 flex-1">
@@ -201,22 +204,25 @@ function loadBookmarks(): IAuditItemBookmark[] {
               }
             </div>
 
-            <!-- Блок комментария аудита -->
+            <!-- Блок комментария аудита (auto-grow без внутреннего скролла) -->
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
                 <label class="text-[10px] font-mono uppercase text-neutral-400">Заметка по аудиту:</label>
                 @if (isCommentDirty()) {
                 <button (click)="saveComment(audit.id)"
-                  class="text-[10px] font-mono font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-950/40 border border-emerald-800/50 px-2 py-0.5 rounded">
+                  class="text-[10px] font-mono font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-950/40 border border-emerald-800/50 px-2.5 py-1 rounded-lg transition-colors">
                   Сохранить заметку ✓
                 </button>
                 }
               </div>
-              <textarea rows="2"
+              <textarea
+                #commentBox
+                [rows]="commentDraft() ? 4 : 2"
                 [ngModel]="commentDraft()"
-                (ngModelChange)="commentDraft.set($event)"
+                (ngModelChange)="commentDraft.set($event); autoResizeTextarea(commentBox)"
                 placeholder="Добавить общий комментарий или заметку..."
-                class="w-full bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl text-xs focus:outline-none focus:border-emerald-500 font-mono text-white resize-none"></textarea>
+                style="field-sizing: content;"
+                class="w-full min-h-[56px] max-h-64 bg-neutral-950 border border-neutral-800 p-3 rounded-xl text-xs sm:text-sm leading-relaxed focus:outline-none focus:border-emerald-500 font-mono text-white resize-none overflow-y-auto"></textarea>
             </div>
 
             <!-- Форма быстрого добавления новой задачи (Job) -->
@@ -262,14 +268,23 @@ function loadBookmarks(): IAuditItemBookmark[] {
                   </div>
 
                   <!-- Действия над задачей -->
-                  <div class="flex items-center gap-1 shrink-0">
-                    <button (click)="toggleSubjobInput(job.id)" title="Добавить подзадачу"
-                      class="px-1.5 py-0.5 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 rounded text-[10px] font-mono text-neutral-400 hover:text-emerald-400">
-                      +п/з
+                  @let isAddingSubjob = activeSubjobInputJobId() === job.id;
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <!-- Кнопка добавления подзадачи (меняется на крестик отмены, когда инпут открыт) -->
+                    <button (click)="toggleSubjobInput(job.id)"
+                      [title]="isAddingSubjob ? 'Отменить добавление' : 'Добавить подзадачу'"
+                      class="h-8 px-2.5 border rounded-xl text-xs font-mono font-bold transition-all active:scale-95 flex items-center justify-center"
+                      [ngClass]="isAddingSubjob
+                        ? 'bg-neutral-800 border-neutral-600 text-neutral-200'
+                        : 'bg-neutral-900 hover:bg-neutral-800 border-neutral-800 text-neutral-300 hover:text-emerald-400'">
+                      {{ isAddingSubjob ? '✕' : '+п/з' }}
                     </button>
-                    <button (click)="deleteJob(audit.id, job.id, job.name)" title="Удалить задачу"
-                      class="px-1.5 py-0.5 bg-neutral-900 hover:bg-red-950/40 border border-neutral-800 rounded text-[10px] font-mono text-neutral-500 hover:text-red-400">
-                      ✕
+
+                    <!-- Кнопка удаления задачи (иконка урны) -->
+                    <button (click)="deleteJob(audit.id, job.id, job.name)"
+                      title="Удалить задачу"
+                      class="w-8 h-8 bg-neutral-900 hover:bg-red-950/40 border border-neutral-800 hover:border-red-900/50 rounded-xl text-sm transition-all active:scale-95 flex items-center justify-center">
+                      🗑️
                     </button>
                   </div>
                 </div>
@@ -421,7 +436,24 @@ function loadBookmarks(): IAuditItemBookmark[] {
     }
   `,
 })
-export class AuditPrivateViewComponent implements OnInit, OnDestroy {
+export class AuditPrivateViewComponent implements OnDestroy {
+  public readonly lastViewedAuditId = signal<string | null>(null);
+  private savedListScrollY = 0;
+  private highlightTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  // Перехват системной кнопки / свайпа "Назад" на мобильных
+  @HostListener('window:popstate')
+  public onPopState(): void {
+    if (this.selectedAuditId()) {
+      this.closeAuditDetails();
+    }
+  }
+
+  public autoResizeTextarea(el: HTMLTextAreaElement): void {
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 256)}px`;
+  }
+
   public readonly socketService = inject(AuditSocketService);
   public readonly tg_chat_id = input.required<string>();
 
@@ -531,15 +563,62 @@ export class AuditPrivateViewComponent implements OnInit, OnDestroy {
     this.socketService.disconnect();
   }
   public selectAudit(id: string | null): void {
-    this.selectedAuditId.set(id);
-    this.activeSubjobInputJobId.set(null);
-    this.newJobName = '';
     if (id) {
+      // Если открываем аудит впервые (а не переключаемся между ними на десктопе)
+      if (!this.selectedAuditId()) {
+        this.savedListScrollY = window.scrollY;
+        window.history.pushState({ auditDetailOpen: true }, '');
+      }
+
+      this.selectedAuditId.set(id);
+      this.activeSubjobInputJobId.set(null);
+      this.newJobName = '';
+
       const target = this.socketService.audits().find((a) => a.id === id);
       this.commentDraft.set(target?.comment || '');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
-      this.commentDraft.set('');
+      // Нажали экранную кнопку "← К списку": откатываем pushState, если он был сделан
+      if (window.history.state?.auditDetailOpen) {
+        window.history.back();
+      } else {
+        this.closeAuditDetails();
+      }
     }
+  }
+
+  private scrollToAuditCard(auditId: string | null): void {
+    if (!auditId) return;
+    // Ждём 50 мс, чтобы Angular гарантированно убрал класс hidden со списка на мобилке
+    setTimeout(() => {
+      const el = document.getElementById(`audit-card-${auditId}`);
+      if (el) {
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      } else {
+        window.scrollTo({ top: this.savedListScrollY, behavior: 'instant' });
+      }
+    }, 50);
+  }
+
+  private closeAuditDetails(): void {
+    const closingId = this.selectedAuditId();
+    this.selectedAuditId.set(null);
+    this.activeSubjobInputJobId.set(null);
+    this.newJobName = '';
+    this.commentDraft.set('');
+
+    if (closingId) {
+      this.triggerHighlight(closingId);
+    }
+
+    this.scrollToAuditCard(closingId)
+  }
+  private triggerHighlight(id: string): void {
+    if (this.highlightTimeout) clearTimeout(this.highlightTimeout);
+    this.lastViewedAuditId.set(id);
+    this.highlightTimeout = setTimeout(() => {
+      this.lastViewedAuditId.set(null);
+    }, 2500);
   }
   public saveComment(auditId: string): void {
     this.socketService.updateAuditComment(auditId, this.commentDraft());

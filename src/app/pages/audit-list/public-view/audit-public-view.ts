@@ -41,6 +41,8 @@ export class AuditPublicViewComponent implements OnDestroy {
 
   public readonly selectedAuditId = signal<string | null>(null);
 
+  private savedListScrollY = 0;
+
   // Двухуровневое избранное (читаем сразу при инициализации!)
   public readonly roomBookmarks = signal<IAuditRoomBookmark[]>(
     loadFromStorage<IAuditRoomBookmark[]>(ROOM_BOOKMARKS_KEY, [])
@@ -96,8 +98,23 @@ export class AuditPublicViewComponent implements OnDestroy {
     });
   });
 
+  public readonly lastViewedAuditId = signal<string | null>(null);
+  private highlightTimeout: ReturnType<typeof setTimeout> | null = null;
+  private scrollToAuditCard(auditId: string | null): void {
+    if (!auditId) return;
+    // Ждём 50 мс, чтобы Angular гарантированно убрал класс hidden со списка на мобилке
+    setTimeout(() => {
+      const el = document.getElementById(`audit-card-${auditId}`);
+      if (el) {
+        el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      } else {
+        window.scrollTo({ top: this.savedListScrollY, behavior: 'instant' });
+      }
+    }, 50);
+  }
+
   constructor() {
-    // 1. Подключение к комнате при смене tg_chat_id
+    // 1. Подключение к комнате
     effect(() => {
       const chatId = this.tg_chat_id();
       if (chatId) {
@@ -105,13 +122,26 @@ export class AuditPublicViewComponent implements OnDestroy {
       }
     });
 
-    // 2. Автовыбор аудита, если пришли по ссылке с ?audit=ID
+    // 2. Реакция на открытие/закрытие аудита (в т.ч. через системную кнопку "Назад")
     effect(() => {
-      const queryAuditId = this.audit();
-      this.selectedAuditId.set(queryAuditId || null);
+      const queryAuditId = this.audit() || null;
+      const prevId = this.selectedAuditId();
+
+      if (queryAuditId) {
+        if (!prevId) {
+          this.savedListScrollY = window.scrollY;
+        }
+        this.selectedAuditId.set(queryAuditId);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (prevId) {
+        // Пользователь вернулся к списку (свайпом "Назад" или кнопкой)
+        this.selectedAuditId.set(null);
+        this.triggerHighlight(prevId);
+        this.scrollToAuditCard(prevId)
+      }
     }, { allowSignalWrites: true });
 
-    // 3. Автосохранение обоих списков в localStorage
+    // 3. Автосохранение закладок
     effect(() => {
       localStorage.setItem(ROOM_BOOKMARKS_KEY, JSON.stringify(this.roomBookmarks()));
     });
@@ -126,13 +156,26 @@ export class AuditPublicViewComponent implements OnDestroy {
   }
 
   public selectAudit(id: string | null): void {
-    this.selectedAuditId.set(id);
-    // Синхронизируем ?audit= в URL без перезагрузки страницы
+    if (!id && window.history.length > 1 && this.audit()) {
+      // Если закрываем через экранную кнопку — используем штатный шаг назад по истории
+      window.history.back();
+      return;
+    }
+
     this.router.navigate([], {
       queryParams: { audit: id || null },
       queryParamsHandling: 'merge',
-      replaceUrl: true,
+      // Создаём запись в истории при первом открытии, чтобы работал жест "Назад"
+      replaceUrl: Boolean(this.selectedAuditId()),
     });
+  }
+
+  private triggerHighlight(id: string): void {
+    if (this.highlightTimeout) clearTimeout(this.highlightTimeout);
+    this.lastViewedAuditId.set(id);
+    this.highlightTimeout = setTimeout(() => {
+      this.lastViewedAuditId.set(null);
+    }, 2500);
   }
 
   // --- УРОВЕНЬ 1: Избранные страницы (контуры) ---

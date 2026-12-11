@@ -1,13 +1,12 @@
-import { ApplicationConfig, provideZonelessChangeDetection } from '@angular/core'; // Исправленный импорт
-import { provideHttpClient } from '@angular/common/http';
-import { provideServiceWorker } from '@angular/service-worker';
 // import { APP_BASE_HREF } from '@angular/common'; // Импортируем токен базового пути
-import { isDevMode } from '@angular/core';
+import { ApplicationConfig, isDevMode, provideZonelessChangeDetection } from '@angular/core';
 import {
   provideRouter,
   withComponentInputBinding,
   withInMemoryScrolling,
 } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideServiceWorker } from '@angular/service-worker';
 import { appRoutes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -34,7 +33,7 @@ export const appConfig: ApplicationConfig = {
 
     provideServiceWorker('ngsw-worker.js', {
       enabled: !isDevMode(),
-      registrationStrategy: 'registerWhenStable:3000'
+      registrationStrategy: 'registerWhenStable:30000',
     }),
   ]
 };

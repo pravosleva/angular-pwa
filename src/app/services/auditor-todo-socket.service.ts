@@ -59,7 +59,7 @@ export class AuditorTodoSocketService {
 
     this.socket.on('connect', () => {
       this.isConnected.set(true);
-      this.errorMessage.set(null); // <--- Очищаем ошибку при восстановлении связи
+      this.errorMessage.set(null);
       this.socket?.emit(
         ETodoSocketIncoming.CLIENT_CONNECT_TO_ROOM,
         { room },
@@ -72,7 +72,7 @@ export class AuditorTodoSocketService {
           };
         }) => {
           this.isLoading.set(false);
-          this.isInitialized.set(true);
+          this.isInitialized.set(true); // <--- Ставим true только здесь, когда данные реально пришли
           if (res?.ok && res.data) {
             this.todos.set(res.data.strapiTodos || []);
             this.meta.set(res.data.strapiTodosMeta || null);
@@ -95,9 +95,11 @@ export class AuditorTodoSocketService {
 
     this.socket.on('connect_error', () => {
       this.isConnected.set(false);
-      this.isLoading.set(false);
-      this.isInitialized.set(true);
+      // НЕ ставим здесь isInitialized.set(true) и isLoading.set(false),
+      // пока сокет сам пытается подключиться!
       if (!document.hidden && !this.socket?.active) {
+        this.isLoading.set(false);
+        this.isInitialized.set(true);
         this.errorMessage.set('Ошибка подключения к сокет-серверу');
       }
     });
@@ -153,6 +155,7 @@ export class AuditorTodoSocketService {
     this.currentRoom = null;
     this.isConnected.set(false);
     this.isInitialized.set(false);
+    this.isPageLoading.set(false); // <--- Добавить сброс индикатора страницы
     this.todos.set([]);
     this.meta.set(null);
   }
