@@ -28,22 +28,24 @@
     </div>
     }
 
-    <!-- Баннер ошибки загрузки гаража или справочника моделей -->
+    <!-- Липкий баннер ошибки загрузки гаража или справочника моделей -->
     @if (loadError(); as err) {
-    <div class="p-3.5 bg-red-950/40 border-y md:border border-red-900/50 rounded-none md:rounded-2xl text-xs text-red-400 font-mono flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-fade-in">
+    <div
+      style="padding-top: calc(0.875rem + env(safe-area-inset-top, 0px));"
+      class="sticky top-0 md:top-4 z-40 p-3.5 bg-red-950/95 backdrop-blur-md border-y md:border border-red-800/70 rounded-none md:rounded-2xl text-xs text-red-200 font-mono flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 shadow-[0_10px_30px_rgba(0,0,0,0.85)] animate-fade-in">
       <span class="leading-relaxed break-words">⚠️ {{ err }}</span>
 
       <div class="flex items-center gap-2 shrink-0 self-end sm:self-auto">
         <button (click)="retryLoad()"
           [disabled]="isLoading()"
-          class="h-8 px-3 rounded-xl bg-red-950/80 hover:bg-red-900/60 border border-red-800/60 text-red-200 font-bold text-xs transition-all active:scale-95 disabled:opacity-40 flex items-center gap-1.5">
+          class="h-8 px-3 rounded-xl bg-red-900/60 hover:bg-red-800/60 border border-red-700/60 text-red-100 font-bold text-xs transition-all active:scale-95 disabled:opacity-40 flex items-center gap-1.5">
           <span>🔄</span>
           <span>Повторить</span>
         </button>
 
         <button (click)="loadError.set(null)"
           title="Закрыть уведомление"
-          class="w-8 h-8 rounded-xl bg-red-950/60 border border-red-900/50 text-red-400 hover:text-red-200 font-bold flex items-center justify-center transition-all active:scale-90">
+          class="w-8 h-8 rounded-xl bg-red-900/50 hover:bg-red-800/60 border border-red-700/50 text-red-200 font-bold flex items-center justify-center transition-all active:scale-90">
           ✕
         </button>
       </div>
