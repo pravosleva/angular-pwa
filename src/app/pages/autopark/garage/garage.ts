@@ -29,6 +29,7 @@ export interface CarProject {
 
 export interface AutoparkUserResponse {
   ok: boolean;
+  message?: string;
   code?: string;
   projects?: {
     [projectId: string]: CarProject;
@@ -109,6 +110,19 @@ export class GarageComponent {
 
   public readonly isFormExpanded = signal<boolean>(false);
 
+  // Сигналы ошибок API
+  public readonly loadError = signal<string | null>(null);
+  public readonly createCarError = signal<string | null>(null);
+
+  private extractErrorMessage(err: any, fallback: string): string {
+    return (
+      err?.error?.message ||
+      err?.message ||
+      (typeof err === 'string' ? err : null) ||
+      fallback
+    );
+  }
+
   /**
    * 3. Умный реактивный мост с поддержкой глобального кэша и триггера обновления
    * Синхронизирует данные при изменении URL или принудительном инкременте версии формы
@@ -120,20 +134,23 @@ export class GarageComponent {
     ]).pipe(
       debounceTime(50),
       distinctUntilChanged((prev, curr) => prev[0] === curr[0] && prev[1] === curr[1]),
-      tap(() => this.isLoading.set(true)),
+      tap(() => {
+        this.isLoading.set(true);
+        this.loadError.set(null);
+      }),
       // Извлекаем строго первый аргумент (chatId) для передачи в switchMap
       map(([chatId]) => chatId),
       // src/app/pages/autopark/garage/garage.ts (Обновленный apiResponse - Часть 1 из 2)
 
       switchMap((chatId) => {
         if (!chatId || Number.isNaN(Number(chatId))) {
+          this.loadError.set('Некорректный ID пользователя');
           return of({ ok: false } as AutoparkUserResponse);
         }
 
-        // Проверка кэша в глобальном синглтон-сторе
         const cachedData = this.store.cachedUserResponse();
         if (cachedData?.ok === true && cachedData.projects) {
-          return of(cachedData); // Возврат из кэша
+          return of(cachedData);
         }
 
         // Сетевой POST-запрос при отсутствии кэша
@@ -145,10 +162,13 @@ export class GarageComponent {
           tap((res) => {
             if (res?.ok === true) {
               this.store.cachedUserResponse.set(res);
+            } else {
+              this.loadError.set(res?.message || 'Сервер не смог загрузить данные гаража');
             }
           }),
           catchError((err) => {
             console.error('🚨 [Garage Net Error]:', err);
+            this.loadError.set(this.extractErrorMessage(err, 'Ошибка сети при загрузке гаража'));
             return of({ ok: false } as AutoparkUserResponse);
           })
         );
@@ -207,15 +227,19 @@ export class GarageComponent {
 
         console.log(`📡 [Garage API]: Запрос списка моделей для бренда: ${brand}...`);
 
-        return this.http.get<BrandModelsResponse>(apiUrl).pipe(
+        return this.http.get<BrandModelsResponse & { message?: string }>(apiUrl).pipe(
           tap(res => {
             if (res && res.ok === true) {
               this.rawModelsResponse.set(res);
+              this.loadError.set(null);
+            } else {
+              this.loadError.set(res?.message || `Не удалось загрузить модели для ${brand}`);
             }
           }),
           map(res => (res && res.ok === true && res.models) ? res.models : []),
           catchError((err) => {
             console.error(`🚨 [Garage API Error]: Ошибка загрузки моделей для ${brand}:`, err);
+            this.loadError.set(this.extractErrorMessage(err, `Ошибка загрузки моделей для ${brand}`));
             return of([]);
           })
         );
@@ -333,6 +357,7 @@ export class GarageComponent {
   public createCarProcess(): void {
     if (!this.isFormValid() || this.isSubmitting()) return;
     this.isSubmitting.set(true);
+    this.createCarError.set(null); // Сбрасываем старую ошибку перед новым запросом
 
     const body = {
       chat_id: String(Number(this.tg_chat_id())),
@@ -340,12 +365,19 @@ export class GarageComponent {
       description: this.carCustomName().trim()
     };
 
-    this.http.post<{ ok: boolean }>(
+    this.http.post<{ ok: boolean; message?: string }>(
       'https://pravosleva.pro/express-helper/pravosleva-bot-2021/autopark-2022/project/create',
       body,
       { withCredentials: true }
     )
-      .pipe(catchError(() => of({ ok: false })))
+      .pipe(
+        catchError((err) =>
+          of({
+            ok: false,
+            message: this.extractErrorMessage(err, 'Ошибка сети при создании автомобиля'),
+          })
+        )
+      )
       .subscribe({
         next: (res) => {
           this.isSubmitting.set(false);
@@ -353,20 +385,27 @@ export class GarageComponent {
           if (res && res.ok === true) {
             console.log('🟢 [Garage API Success]: Автомобиль зарегистрирован на бэкенде.');
 
-            // 1. Очищаем локальные Сигналы формы
             this.carCustomName.set('');
             this.selectedBrand.set('');
             this.selectedModel.set('');
+            this.selectedGenerationId.set(null);
             this.selectedTransmission.set('');
             this.selectedYear.set('');
+            this.createCarError.set(null);
 
-            // 2. ИНВАЛИДАЦИЯ КЭША И ОБНОВЛЕНИЕ ГРАФА:
-            this.store.clearCache(); // Очищаем кэш синглтона
-            this.refreshTrigger.update(v => v + 1); // Инкрементируем триггер для перезапуска switchMap
+            this.store.clearCache();
+            this.refreshTrigger.update(v => v + 1);
           } else {
-            console.warn('⚠️ [Garage API Warning]: Бэкенд отклонил создание проекта.');
+            console.warn('⚠️ [Garage API Warning]: Бэкенд отклонил создание проекта.', res);
+            this.createCarError.set(res?.message || 'Бэкенд отклонил создание автомобиля');
           }
         }
       });
+  }
+
+  public retryLoad(): void {
+    this.loadError.set(null);
+    this.store.clearCache();
+    this.refreshTrigger.update((v) => v + 1);
   }
 }
