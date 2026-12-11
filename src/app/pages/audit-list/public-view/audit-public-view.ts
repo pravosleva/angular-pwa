@@ -1,4 +1,5 @@
 import { Component, OnDestroy, inject, input, signal, computed, effect } from '@angular/core';
+import { AuthService } from '../../../services/auth.service'; // укажите актуальный путь
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { AuditSocketService } from '../../../services/audit-socket.service';
@@ -31,6 +32,22 @@ function loadFromStorage<T>(key: string, fallback: T): T {
 export class AuditPublicViewComponent implements OnDestroy {
   public readonly socketService = inject(AuditSocketService);
   private readonly router = inject(Router);
+
+  private readonly authService = inject(AuthService);
+
+  // Извлекаем chat_id текущего пользователя (из AuthService или localStorage)
+  public readonly currentUserChatId = computed<string | null>(() => {
+    // Если в AuthService есть сигнал/метод текущего пользователя — используй его,
+    // иначе берём сохранённый при входе ID:
+    return localStorage.getItem('last_detected_chat_id');
+  });
+
+  // Является ли текущий пользователь владельцем просматриваемой страницы
+  public readonly isOwner = computed<boolean>(() => {
+    const viewerId = this.currentUserChatId();
+    const pageOwnerId = this.tg_chat_id();
+    return Boolean(viewerId && pageOwnerId && String(viewerId) === String(pageOwnerId));
+  });
 
   // Параметры маршрута (withComponentInputBinding)
   public readonly tg_chat_id = input.required<string>();

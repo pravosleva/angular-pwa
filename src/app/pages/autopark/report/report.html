@@ -3,10 +3,24 @@
 
     <!-- Верхняя навигация -->
     <div class="flex items-center justify-between gap-2 px-4 md:px-0">
-      <a [routerLink]="['/autopark', tg_chat_id(), project_id()]"
-        class="text-xs font-mono text-neutral-400 hover:text-blue-400 transition-colors">
-        ← Вернуться в проект
-      </a>
+      @if (isOwner()) {
+        <a [routerLink]="['/autopark', tg_chat_id(), project_id()]"
+          class="text-xs font-mono text-neutral-400 hover:text-blue-400 transition-colors">
+          ← Вернуться в проект
+        </a>
+      } @else {
+        <a routerLink="/"
+          class="text-xs font-mono text-neutral-400 hover:text-blue-400 transition-colors">
+          ← Hub
+        </a>
+      }
+
+      @if (!isOwner() && currentUserChatId(); as myId) {
+        <a [routerLink]="['/autopark', myId]"
+          class="text-xs font-mono text-neutral-400 hover:text-blue-400 transition-colors">
+          Мой гараж →
+        </a>
+      }
     </div>
 
     <!-- Публичный заголовок бланка отчета -->

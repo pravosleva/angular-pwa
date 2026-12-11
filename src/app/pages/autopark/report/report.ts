@@ -7,6 +7,7 @@ import { of, combineLatest } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, switchMap, tap, startWith } from 'rxjs/operators';
 import { UICarProcess } from '../car-details/car-details';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../../services/auth.service';
 
 export interface IReportBookmark {
   id: string;
@@ -62,10 +63,10 @@ export class ReportComponent implements OnInit, OnDestroy {
   // Реактивный сигнал пробега, изолированный под текущий project_id
   public readonly currentVehicleMileage = signal<number>(0);
 
-  // 🚨 НОВОЕ: Сигнал коллекции закладок
+  // Сигнал коллекции закладок
   public readonly bookmarks = signal<IReportBookmark[]>([]);
 
-  // 🚨 НОВОЕ: Проверка, добавлена ли текущая страница в закладки
+  // Проверка, добавлена ли текущая страница в закладки
   public readonly isCurrentBookmarked = computed(() => {
     const chatId = this.tg_chat_id();
     const projectId = this.project_id();
@@ -74,6 +75,22 @@ export class ReportComponent implements OnInit, OnDestroy {
     return this.bookmarks().some(
       b => b.tg_chat_id === chatId && b.project_id === projectId && b.mileage === mileage
     );
+  });
+
+  private readonly authService = inject(AuthService);
+
+  // Извлекаем chat_id текущего пользователя (из AuthService или localStorage)
+  public readonly currentUserChatId = computed<string | null>(() => {
+    // Если в AuthService есть сигнал/метод текущего пользователя — используй его,
+    // иначе берём сохранённый при входе ID:
+    return localStorage.getItem('last_detected_chat_id');
+  });
+
+  // Является ли текущий пользователь владельцем просматриваемой страницы
+  public readonly isOwner = computed<boolean>(() => {
+    const viewerId = this.currentUserChatId();
+    const pageOwnerId = this.tg_chat_id();
+    return Boolean(viewerId && pageOwnerId && String(viewerId) === String(pageOwnerId));
   });
 
   constructor() {

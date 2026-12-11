@@ -9,17 +9,25 @@
       </a>
 
       <div class="flex items-center gap-2">
-        <!-- Кнопка копирования прямой ссылки (на комнату или конкретный аудит) -->
+        <!-- Кнопка копирования ссылки доступна всем -->
         <button (click)="copyShareLink()"
           class="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 rounded-full text-[10px] font-mono text-neutral-300 transition-all active:scale-95">
           {{ isLinkCopied() ? '✓ Скопировано' : '🔗 Ссылка' }}
         </button>
 
-        <!-- Переход в режим редактирования (сработает authGuard, если нет сессии — предложит PIN) -->
-        <a [routerLink]="['/audit-list', tg_chat_id()]"
-          class="px-2.5 py-1 bg-emerald-950/40 hover:bg-emerald-950/70 border border-emerald-800/50 rounded-full text-[10px] font-mono text-emerald-400 transition-colors">
-          🛡️ Редактировать
-        </a>
+        @if (isOwner()) {
+          <!-- Владелец видит кнопку редактирования текущего контура -->
+          <a [routerLink]="['/audit-list', tg_chat_id()]"
+            class="px-2.5 py-1 bg-emerald-950/40 hover:bg-emerald-950/70 border border-emerald-800/50 rounded-full text-[10px] font-mono text-emerald-400 transition-colors">
+            🛡️ Редактировать
+          </a>
+        } @else if (currentUserChatId(); as myId) {
+          <!-- Залогиненный гость видит переход в СВОЙ контур -->
+          <a [routerLink]="['/audit-list', myId]"
+            class="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 rounded-full text-[10px] font-mono text-neutral-300 transition-colors">
+            Мой AuditList →
+          </a>
+        }
 
         <!-- Статус сокета -->
         <div class="flex items-center gap-1.5 bg-neutral-900 border border-neutral-800 px-2.5 py-1 rounded-full">
