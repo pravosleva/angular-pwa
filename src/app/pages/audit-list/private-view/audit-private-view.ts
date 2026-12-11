@@ -1,4 +1,4 @@
-import { Component, OnDestroy, inject, input, signal, computed, effect, HostListener } from '@angular/core';
+import { Component, OnDestroy, inject, input, signal, computed, effect, HostListener, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -32,6 +32,7 @@ function loadBookmarks(): IAuditItemBookmark[] {
   templateUrl: './audit-private-view.html',
 })
 export class AuditPrivateViewComponent implements OnDestroy {
+  private readonly cdr = inject(ChangeDetectorRef);
   public readonly lastViewedAuditId = signal<string | null>(null);
   private savedListScrollY = 0;
   private highlightTimeout: ReturnType<typeof setTimeout> | null = null;
@@ -50,6 +51,7 @@ export class AuditPrivateViewComponent implements OnDestroy {
     if (this.isSyncingTemplate()) return;
     this.isSyncingTemplate.set(true);
     this.syncFeedbackMessage.set(null);
+    this.socketService.errorMessage.set(null); // <--- Сразу скрываем предыдущую ошибку
 
     try {
       const { addedCount } = await this.socketService.syncTemplateJobs(
@@ -61,13 +63,17 @@ export class AuditPrivateViewComponent implements OnDestroy {
           ? `Добавлено новых пунктов: ${addedCount}`
           : 'Все пункты шаблона уже есть в списке'
       );
-      setTimeout(() => this.syncFeedbackMessage.set(null), 3500);
+      setTimeout(() => {
+        this.syncFeedbackMessage.set(null);
+        this.cdr.markForCheck();
+      }, 3500);
     } catch (err: any) {
       this.socketService.errorMessage.set(
         err?.message || 'Ошибка синхронизации шаблона'
       );
     } finally {
       this.isSyncingTemplate.set(false);
+      this.cdr.markForCheck();
     }
   }
 
@@ -290,13 +296,18 @@ export class AuditPrivateViewComponent implements OnDestroy {
   public async submitCreateAudit(): Promise<void> {
     if (!this.createName.trim() || this.isCreating()) return;
     this.isCreating.set(true);
-    await this.socketService.createAudit(
+    this.socketService.errorMessage.set(null);
+
+    const isSuccess = await this.socketService.createAudit(
       this.createName,
       this.createDesc,
       this.selectedTemplateVariant
     );
+
     this.isCreating.set(false);
-    this.closeCreateModal();
+    if (isSuccess) {
+      this.closeCreateModal();
+    }
   }
   // Редактирование аудита
   public openEditModal(audit: TAudit): void {

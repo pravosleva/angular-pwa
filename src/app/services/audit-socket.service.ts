@@ -1,7 +1,7 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { io, Socket } from 'socket.io-client';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, timeout } from 'rxjs';
 import { API_BASE_URL } from '../core/config/api.token';
 import {
   TAudit,
@@ -31,6 +31,15 @@ export class AuditSocketService {
   public readonly completedAuditsCount = computed(() => {
     return this.audits().filter((audit) => this.getAuditProgress(audit) === 100).length;
   });
+
+  private extractErrorMessage(err: any, fallback: string): string {
+    return (
+      err?.error?.message ||
+      err?.message ||
+      (typeof err === 'string' ? err : null) ||
+      fallback
+    );
+  }
 
   public connectToRoom(tgChatId: string): void {
     const room = Number(tgChatId);
@@ -152,28 +161,40 @@ export class AuditSocketService {
     name: string,
     description: string,
     templateVariant: TAuditTemplateVariant = '1'
-  ): Promise<void> {
-    if (!this.socket || !this.currentRoom) return;
+  ): Promise<boolean> {
+    if (!this.socket || !this.currentRoom) return false;
 
     let jobs: IJob[] = [];
     if (templateVariant !== 'none') {
       try {
         const url = `${this.baseUrl}/express-helper/subprojects/gapi/todo-2023/jobs?variant=${templateVariant}`;
-        const res = await firstValueFrom(this.http.post<{ ok: boolean; jobs?: IJob[] }>(url, {}));
-        if (res?.ok && Array.isArray(res.jobs)) {
-          jobs = res.jobs;
+        const res = await firstValueFrom(
+          this.http.post<{ ok: boolean; message?: string; jobs?: IJob[] }>(url, {})
+        );
+
+        if (!res?.ok || !Array.isArray(res.jobs)) {
+          this.errorMessage.set(res?.message || 'Сервер не смог загрузить шаблон задач');
+          return false; // Прерываем создание, чтобы не создать пустой аудит вместо шаблона
         }
-      } catch (err) {
-        console.warn(`Не удалось загрузить шаблон (variant=${templateVariant}), создаем пустой аудит:`, err);
+
+        jobs = res.jobs;
+      } catch (err: any) {
+        this.errorMessage.set(
+          this.extractErrorMessage(err, 'Ошибка сети при загрузке шаблона задач')
+        );
+        return false;
       }
     }
 
+    this.errorMessage.set(null);
     this.socket.emit(EAuditSocketIncoming.AUDIT_ADD, {
       room: this.currentRoom,
       name: name.trim(),
       description: description.trim(),
       jobs,
     });
+
+    return true;
   }
 
   public updateAudit(auditId: string, name: string, description?: string): void {
@@ -319,39 +340,51 @@ export class AuditSocketService {
   ): Promise<{ addedCount: number }> {
     if (!this.socket || !this.currentRoom) return { addedCount: 0 };
 
-    const url = `${this.baseUrl}/express-helper/subprojects/gapi/todo-2023/jobs?variant=${variant}`;
-    const res = await firstValueFrom(
-      this.http.post<{ ok: boolean; jobs?: IJob[] }>(url, {})
-    );
+    try {
+      const url = `${this.baseUrl}/express-helper/subprojects/gapi/todo-2023/jobs?variant=${variant}`;
+      console.log(`📡 [Sync Template]: Отправка запроса на ${url}`);
 
-    if (!res?.ok || !Array.isArray(res.jobs)) {
-      throw new Error('Не удалось получить шаблон задач с сервера');
+      const res = await firstValueFrom(
+        this.http
+          .post<{ ok: boolean; message?: string; jobs?: IJob[] }>(url, {})
+          .pipe(timeout(15000)) // <--- Защита от бесконечного зависания
+      );
+
+      console.log(`✅ [Sync Template]: Ответ получен:`, res);
+
+      if (!res?.ok || !Array.isArray(res.jobs)) {
+        throw new Error(res?.message || 'Не удалось получить шаблон задач с сервера');
+      }
+
+      const existingNames = new Set(
+        audit.jobs.map((j) => j.name.trim().toLowerCase())
+      );
+      const existingIds = new Set(audit.jobs.map((j) => j.id));
+
+      const missingJobs = res.jobs.filter(
+        (tplJob) =>
+          !existingIds.has(tplJob.id) &&
+          !existingNames.has(tplJob.name.trim().toLowerCase())
+      );
+
+      for (const job of missingJobs) {
+        this.socket.emit(EAuditSocketIncoming.JOB_ADD, {
+          room: this.currentRoom,
+          auditId: audit.id,
+          name: job.name.trim(),
+          description: job.description || '',
+          subjobs: Array.isArray(job.subjobs) ? job.subjobs : [],
+        });
+      }
+
+      this.errorMessage.set(null);
+      return { addedCount: missingJobs.length };
+    } catch (err: any) {
+      console.error('🚨 [Sync Template Error]:', err);
+      throw new Error(
+        this.extractErrorMessage(err, 'Ошибка синхронизации шаблона с сервером')
+      );
     }
-
-    // Собираем множество уже существующих названий (и ID), чтобы не плодить дубликаты
-    const existingNames = new Set(
-      audit.jobs.map((j) => j.name.trim().toLowerCase())
-    );
-    const existingIds = new Set(audit.jobs.map((j) => j.id));
-
-    const missingJobs = res.jobs.filter(
-      (tplJob) =>
-        !existingIds.has(tplJob.id) &&
-        !existingNames.has(tplJob.name.trim().toLowerCase())
-    );
-
-    // Добавляем только недостающие задачи в конец текущего чек-листа
-    for (const job of missingJobs) {
-      this.socket.emit(EAuditSocketIncoming.JOB_ADD, {
-        room: this.currentRoom,
-        auditId: audit.id,
-        name: job.name.trim(),
-        description: job.description || '',
-        subjobs: Array.isArray(job.subjobs) ? job.subjobs : [],
-      });
-    }
-
-    return { addedCount: missingJobs.length };
   }
 
 }

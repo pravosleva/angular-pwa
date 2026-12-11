@@ -50,11 +50,14 @@
           </button>
         </div>
 
-        <!-- Ошибка сокета -->
+        <!-- Ошибка сокета или API -->
         @if (socketService.errorMessage(); as err) {
-        <div class="p-3 bg-red-950/40 border-y md:border border-red-900/50 rounded-none md:rounded-xl text-xs text-red-400 font-mono flex justify-between items-center px-4">
-          <span>⚠️ {{ err }}</span>
-          <button (click)="socketService.errorMessage.set(null)" class="text-red-400 font-bold ml-2">✕</button>
+        <div class="p-3.5 bg-red-950/40 border-y md:border border-red-900/50 rounded-none md:rounded-xl text-xs text-red-400 font-mono flex justify-between items-start gap-3 px-4">
+          <span class="leading-relaxed break-words">⚠️ {{ err }}</span>
+          <button (click)="socketService.errorMessage.set(null)"
+            class="w-7 h-7 rounded-lg bg-red-950/60 border border-red-900/50 text-red-400 hover:text-red-200 font-bold shrink-0 flex items-center justify-center">
+            ✕
+          </button>
         </div>
         }
 
@@ -230,39 +233,49 @@
                 Чек-лист работ ({{ audit.jobs.length }})
               </div>
 
-              <!-- Панель синхронизации/догрузки пунктов из шаблона -->
-              <div class="p-3 bg-neutral-950/70 border border-neutral-850 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div class="min-w-0">
-                  <div class="text-[10px] font-mono uppercase text-neutral-400">
-                    Подтянуть новые пункты из шаблона:
+              <!-- Выделенный тулбар синхронизации/догрузки пунктов из шаблона -->
+              <div class="p-3.5 sm:p-4 bg-gradient-to-r from-emerald-950/35 via-neutral-950 to-neutral-950 border border-emerald-800/40 border-l-4 border-l-emerald-500 rounded-xl flex flex-col gap-3 shadow-md">
+                <!-- Верхняя часть: Иконка + Заголовок и описание на всю ширину -->
+                <div class="flex items-start gap-3">
+                  <div class="w-8 h-8 rounded-lg bg-emerald-950/70 border border-emerald-700/40 flex items-center justify-center text-sm shrink-0 mt-0.5">
+                    📥
                   </div>
-                  @if (syncFeedbackMessage(); as msg) {
-                  <div class="text-[11px] font-mono text-emerald-400 mt-0.5 animate-fade-in">
-                    ✓ {{ msg }}
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-300">
+                      Синхронизация шаблона
+                    </div>
+                    <div class="text-[11px] font-mono text-neutral-400 leading-relaxed mt-0.5">
+                      Подтянуть недостающие пункты без потери прогресса
+                    </div>
+                    @if (syncFeedbackMessage(); as msg) {
+                    <div class="text-[11px] font-mono font-bold text-emerald-400 mt-1.5 animate-fade-in">
+                      ✓ {{ msg }}
+                    </div>
+                    }
                   </div>
-                  }
                 </div>
 
-                <div class="flex items-center gap-2 shrink-0">
+                <!-- Нижняя часть: Селект (растягивается на оставшуюся ширину) + Кнопка -->
+                <div class="flex items-center gap-2 pt-2.5 border-t border-emerald-900/30">
                   <select [(ngModel)]="syncVariant"
                     [disabled]="isSyncingTemplate()"
-                    class="h-8 bg-neutral-900 border border-neutral-800 px-2.5 rounded-xl text-xs font-mono text-neutral-200 focus:outline-none focus:border-emerald-500 cursor-pointer">
+                    class="flex-1 min-w-0 h-9 bg-neutral-900 border border-emerald-900/50 focus:border-emerald-500 px-3 rounded-xl text-xs font-mono text-neutral-100 focus:outline-none cursor-pointer truncate">
                     @for (opt of syncableTemplateOptions; track opt.value) {
-                    <option [value]="opt.value">{{ opt.label }}</option>
+                    <option [value]="opt.value" class="bg-neutral-900">{{ opt.label }}</option>
                     }
                   </select>
 
                   <button (click)="handleSyncTemplate(audit)"
                     [disabled]="isSyncingTemplate() || !socketService.isConnected()"
                     title="Загрузить недостающие задачи из выбранного шаблона"
-                    class="h-8 px-3 bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 hover:border-emerald-500/50 disabled:opacity-40 rounded-xl text-xs font-mono font-bold text-emerald-400 transition-all active:scale-95 flex items-center gap-1.5">
-                    <span>{{ isSyncingTemplate() ? '⏳' : '🔄' }}</span>
+                    class="h-9 px-3.5 bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/50 disabled:opacity-40 rounded-xl text-xs font-mono font-bold text-emerald-300 transition-all active:scale-95 flex items-center gap-1.5 shrink-0 shadow-sm">
+                    <span [class.animate-spin]="isSyncingTemplate()">{{ isSyncingTemplate() ? '⏳' : '🔄' }}</span>
                     <span>Смержить</span>
                   </button>
                 </div>
               </div>
 
-                            @for (job of audit.jobs; track job.id) {
+              @for (job of audit.jobs; track job.id) {
               @let hasSubjobs = job.subjobs && job.subjobs.length > 0;
               @let isExpanded = isJobExpanded(job.id);
               @let subStats = getSubjobsStats(job);
@@ -448,6 +461,15 @@
               }
             </div>
           </div>
+
+          <!-- Ошибка от сервера при создании / загрузке шаблона -->
+          @if (socketService.errorMessage(); as err) {
+          <div class="p-3 bg-red-950/50 border border-red-900/60 rounded-xl text-xs text-red-400 font-mono flex justify-between items-start gap-2 animate-fade-in">
+            <span class="leading-snug">⚠️ {{ err }}</span>
+            <button type="button" (click)="socketService.errorMessage.set(null)"
+              class="text-red-400 hover:text-red-300 font-bold shrink-0">✕</button>
+          </div>
+          }
 
           <div class="grid grid-cols-2 gap-3 pt-2">
             <button (click)="closeCreateModal()"
