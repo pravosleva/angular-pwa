@@ -51,7 +51,7 @@ export class AuditPrivateViewComponent implements OnDestroy {
     if (this.isSyncingTemplate()) return;
     this.isSyncingTemplate.set(true);
     this.syncFeedbackMessage.set(null);
-    this.socketService.errorMessage.set(null); // <--- Сразу скрываем предыдущую ошибку
+    this.socketService.errorMessage.set(null);
 
     try {
       const { addedCount } = await this.socketService.syncTemplateJobs(
@@ -71,6 +71,7 @@ export class AuditPrivateViewComponent implements OnDestroy {
       this.socketService.errorMessage.set(
         err?.message || 'Ошибка синхронизации шаблона'
       );
+      window.scrollTo({ top: 0, behavior: 'smooth' }); // <--- Скролл наверх к баннеру ошибки
     } finally {
       this.isSyncingTemplate.set(false);
       this.cdr.markForCheck();
