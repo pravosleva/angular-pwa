@@ -1,8 +1,8 @@
-<div class="min-h-screen bg-neutral-950 font-sans text-neutral-100 p-4 md:p-8">
-  <div class="max-w-xl mx-auto space-y-6">
+<div class="min-h-screen bg-neutral-950 font-sans text-neutral-100 px-0 py-4 md:p-8">
+  <div class="max-w-xl mx-auto space-y-5 md:space-y-6">
 
     <!-- Верхняя навигация -->
-    <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center justify-between gap-2 px-4 md:px-0">
       <a [routerLink]="['/autopark', tg_chat_id()]"
         class="text-xs font-mono text-neutral-400 hover:text-blue-400 transition-colors">
         ← Вернуться в гараж
@@ -16,23 +16,23 @@
     <!-- Сетевой лоадер -->
     @if (isLoading()) {
     <div
-      class="p-4 bg-neutral-900 border border-neutral-800 rounded-2xl text-center text-sm font-mono text-blue-400 animate-pulse">
+      class="p-4 bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl text-center text-sm font-mono text-blue-400 animate-pulse">
       📡 Чтение сервисной книжки из рантайма бота...
     </div>
     }
 
     @if (currentCar(); as car) {
     <!-- Карточка автомобиля -->
-    <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 shadow-xl space-y-4">
+    <div class="bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl p-4 md:p-6 shadow-xl space-y-4">
 
       <!-- Шапка карточки автомобиля с кнопкой удаления -->
-      <div class="flex justify-between items-start gap-4">
-        <div class="space-y-1">
-          <h2 class="text-xl font-bold tracking-tight text-neutral-100">{{ car.name }}</h2>
+      <div class="flex justify-between items-start gap-3 md:gap-4">
+        <div class="space-y-1 min-w-0">
+          <h2 class="text-lg md:text-xl font-bold tracking-tight text-neutral-100">{{ car.name }}</h2>
           <p class="text-sm text-neutral-400 font-mono">{{ car.description || 'Без описания' }}</p>
         </div>
 
-        <!-- 🔥 НОВОЕ: Кнопка полного удаления автомобиля из базы данных -->
+        <!-- Кнопка полного удаления автомобиля из базы данных -->
         <button (click)="deleteVehicleProcess(car.name)" [disabled]="isLoading() || isSubmitting()"
           class="px-3 py-1.5 bg-red-950/40 hover:bg-red-900 border border-red-900/40 hover:border-red-600/50 text-red-400 hover:text-white font-semibold rounded-xl text-[10px] uppercase font-mono tracking-wider transition-all disabled:opacity-40 disabled:cursor-not-allowed shrink-0 active:scale-95 shadow-lg shadow-red-950/20">
           🗑️ Удалить проект
@@ -49,7 +49,7 @@
           class="w-full p-2.5 bg-neutral-950 border border-neutral-800 rounded-xl focus:outline-none focus:border-blue-500 font-mono text-sm text-white transition-colors" />
       </div>
 
-      <!-- 🔥 НОВОЕ: Реактивное оповещение о критической ошибке удаления авто -->
+      <!-- Реактивное оповещение о критической ошибке удаления авто -->
       @if (vehicleDeleteError()) {
       <div
         class="p-3 bg-red-950/40 border border-red-900/50 rounded-xl text-xs text-red-400 font-mono flex justify-between items-center animate-fade-in">
@@ -67,26 +67,26 @@
     </div>
 
     <!-- Мониторинг регламентных работ -->
-    <div class="space-y-4">
+    <div class="space-y-3 md:space-y-4">
 
-      <!-- 🔥 ИСПРАВЛЕНО: Флекс-контейнер шапки с кнопкой добавления работы -->
-      <div class="flex justify-between items-center pl-1 pr-1">
+      <!-- Флекс-контейнер шапки с кнопкой добавления работы -->
+      <div class="flex justify-between items-center px-4 md:px-1">
         <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-400 font-mono">
           Мониторинг расходников и ТО ({{ processes().length }})
         </h3>
         <button (click)="openCreateModal()"
-          class="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 font-bold rounded-lg text-[10px] uppercase font-mono tracking-wider transition-colors shadow-md active:scale-95">
+          class="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 font-bold rounded-lg text-[10px] uppercase font-mono tracking-wider transition-colors shadow-md active:scale-95 shrink-0">
           Добавить +
         </button>
       </div>
 
       <!-- Список карточек -->
-      <div class="space-y-3">
+      <div class="space-y-2.5 md:space-y-3">
         @for (process of processes(); track process.id) {
-        <div class="p-5 bg-neutral-900 border border-neutral-800 rounded-2xl shadow-md space-y-3 group relative">
+        <div class="p-4 md:p-5 bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl shadow-md space-y-3 group relative">
 
-          <div class="flex justify-between items-start">
-            <div class="space-y-1 pr-4">
+          <div class="flex justify-between items-start gap-2">
+            <div class="space-y-1 pr-2 min-w-0">
               <h4 class="text-sm font-bold text-neutral-200 leading-snug">{{ process.name }}</h4>
               <p class="text-xs text-neutral-400 leading-relaxed font-sans">{{ process.description }}</p>
             </div>
@@ -133,7 +133,7 @@
         </div>
         } @empty {
         <div
-          class="p-8 bg-neutral-900 border border-neutral-800 border-dashed rounded-2xl text-center text-sm text-neutral-500 font-mono">
+          class="p-8 bg-neutral-900 border-y md:border border-neutral-800 border-dashed rounded-none md:rounded-2xl text-center text-sm text-neutral-500 font-mono">
           🔬 Процессы обслуживания для данной машины не зарегистрированы.
         </div>
         }
@@ -141,7 +141,7 @@
     </div>
     } @else {
     @if (!isLoading()) {
-    <div class="p-6 bg-red-950/30 border border-red-900/50 rounded-2xl text-center text-sm font-mono text-red-400">
+    <div class="p-6 bg-red-950/30 border-y md:border border-red-900/50 rounded-none md:rounded-2xl text-center text-sm font-mono text-red-400">
       ❌ Ошибка рантайма: Автомобиль с ID {{ project_id() }} не найден в вашем гараже.
     </div>
     }
@@ -149,7 +149,7 @@
   </div>
 </div>
 
-<!-- 🔥 НОВОЕ: Нативное кастомное модальное окно редактирования на Сигналах -->
+<!-- Нативное кастомное модальное окно редактирования на Сигналах -->
 @if (isEditModalOpen()) {
 <div class="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in">
   <!-- Задний темный фон (Overlay) с размытием -->
@@ -157,7 +157,7 @@
 
   <!-- Тело модального окна -->
   <div
-    class="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 w-full max-w-md shadow-2xl relative z-10 space-y-4 animate-scale-up">
+    class="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 md:p-6 w-full max-w-md shadow-2xl relative z-10 space-y-4 animate-scale-up">
     <div class="flex justify-between items-center border-b border-neutral-800 pb-3">
       <h3 class="text-base font-bold text-neutral-100 font-mono uppercase">Редактировать работу</h3>
       <button (click)="closeEditModal()" class="text-neutral-500 hover:text-neutral-300 font-mono text-xs">✕</button>
@@ -180,7 +180,7 @@
           class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl text-sm focus:outline-none focus:border-blue-500 text-white font-sans resize-none"></textarea>
       </div>
 
-      <!-- Двухколоночный блок пробегов -->
+            <!-- Двухколоночный блок пробегов -->
       <div class="grid grid-cols-2 gap-3">
         <div class="flex flex-col gap-1">
           <label class="text-[10px] font-mono uppercase text-neutral-400">Крайний пробег (км):</label>
@@ -222,13 +222,13 @@
 </div>
 }
 
-<!-- 🔥 НОВОЕ: Нативное модальное окно СОЗДАНИЯ новой регламентной работы -->
+<!-- Нативное модальное окно СОЗДАНИЯ новой регламентной работы -->
 @if (isCreateModalOpen()) {
 <div class="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in">
   <div class="absolute inset-0 bg-neutral-950/80 backdrop-blur-sm" (click)="closeCreateModal()"></div>
 
   <div
-    class="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 w-full max-w-md shadow-2xl relative z-10 space-y-4 animate-scale-up">
+    class="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 md:p-6 w-full max-w-md shadow-2xl relative z-10 space-y-4 animate-scale-up">
     <div class="flex justify-between items-center border-b border-neutral-800 pb-3">
       <h3 class="text-base font-bold text-neutral-100 font-mono uppercase">Добавить новую работу</h3>
       <button (click)="closeCreateModal()" class="text-neutral-500 hover:text-neutral-300 font-mono text-xs">✕</button>
