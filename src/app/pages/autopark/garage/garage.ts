@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { of, combineLatest } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, map, startWith, switchMap, tap } from 'rxjs/operators';
+import { catchError, debounceTime, distinctUntilChanged, finalize, map, startWith, switchMap, tap } from 'rxjs/operators';
 import { AutoparkStoreService } from '../../../services/autopark-store.service';
 
 /**
@@ -211,6 +211,9 @@ export class GarageComponent {
   public readonly selectedBrand = signal<string>('');
   // Локальный буфер для хранения полной структуры ответа API моделей
   private readonly rawModelsResponse = signal<BrandModelsResponse | null>(null);
+
+  public readonly isModelsLoading = signal<boolean>(false);
+
   /**
    * 🔥 НОВОЕ: Динамический фетчинг моделей на основе Сигнал-графа
    * При изменении selectedBrand() автоматически делает GET-запрос к API
@@ -220,15 +223,17 @@ export class GarageComponent {
       debounceTime(50),
       distinctUntilChanged(),
       switchMap((brand) => {
-        // Если бренд еще не выбран, возвращаем пустой массив без сетевого запроса
-        if (!brand) return of([]);
+        if (!brand) {
+          this.isModelsLoading.set(false);
+          return of([]);
+        }
+
+        this.isModelsLoading.set(true);
 
         const apiUrl = `https://pravosleva.pro/express-helper/car-service/get-models?vendor=${encodeURIComponent(brand)}`;
 
-        console.log(`📡 [Garage API]: Запрос списка моделей для бренда: ${brand}...`);
-
         return this.http.get<BrandModelsResponse & { message?: string }>(apiUrl).pipe(
-          tap(res => {
+          tap((res) => {
             if (res && res.ok === true) {
               this.rawModelsResponse.set(res);
               this.loadError.set(null);
@@ -236,15 +241,15 @@ export class GarageComponent {
               this.loadError.set(res?.message || `Не удалось загрузить модели для ${brand}`);
             }
           }),
-          map(res => (res && res.ok === true && res.models) ? res.models : []),
+          map((res) => (res && res.ok === true && res.models) ? res.models : []),
           catchError((err) => {
             console.error(`🚨 [Garage API Error]: Ошибка загрузки моделей для ${brand}:`, err);
             this.loadError.set(this.extractErrorMessage(err, `Ошибка загрузки моделей для ${brand}`));
             return of([]);
-          })
+          }),
+          finalize(() => this.isModelsLoading.set(false))
         );
       }),
-      // Начальное состояние списка моделей до выбора бренда
       startWith([])
     ),
     { requireSync: true }
