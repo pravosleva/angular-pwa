@@ -1,9 +1,20 @@
-import { Component, OnInit, OnDestroy, inject, input, signal, computed } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, input, signal, computed, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuditSocketService } from '../../../services/audit-socket.service';
-import { TAudit, EJobStatus, ESubjobStatus } from '../audit.types';
+import { TAudit, EJobStatus, ESubjobStatus, IAuditItemBookmark } from '../audit.types';
+
+const ITEM_BOOKMARKS_KEY = 'audit_list_item_bookmarks_v1';
+
+function loadBookmarks(): IAuditItemBookmark[] {
+  try {
+    const raw = localStorage.getItem(ITEM_BOOKMARKS_KEY);
+    return raw ? (JSON.parse(raw) as IAuditItemBookmark[]) : [];
+  } catch {
+    return [];
+  }
+}
 
 @Component({
   selector: 'app-audit-private-view',
@@ -106,6 +117,7 @@ import { TAudit, EJobStatus, ESubjobStatus } from '../audit.types';
             @for (audit of sortedAudits(); track audit.id) {
               @let progress = socketService.getAuditProgress(audit);
               @let isSelected = selectedAuditId() === audit.id;
+              @let isFav = isAuditBookmarked(audit.id);
 
               <div (click)="selectAudit(audit.id)"
                 class="p-4 bg-neutral-900 border-y md:border rounded-none md:rounded-2xl cursor-pointer transition-all active:scale-[0.99] space-y-3"
@@ -114,16 +126,29 @@ import { TAudit, EJobStatus, ESubjobStatus } from '../audit.types';
                   : 'border-neutral-800 hover:border-neutral-700'">
 
                 <div class="flex justify-between items-start gap-2">
-                  <div class="min-w-0">
+                  <div class="min-w-0 flex-1">
                     <h3 class="text-sm font-bold text-neutral-100 truncate">{{ audit.name }}</h3>
                     @if (audit.description) {
                     <p class="text-xs text-neutral-400 line-clamp-2 mt-0.5">{{ audit.description }}</p>
                     }
                   </div>
-                  <span class="text-xs font-mono font-bold shrink-0 px-2 py-0.5 rounded-lg bg-neutral-950 border border-neutral-800"
-                    [ngClass]="progress === 100 ? 'text-emerald-400' : 'text-neutral-300'">
-                    {{ progress }}%
-                  </span>
+
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-lg bg-neutral-950 border border-neutral-800"
+                      [ngClass]="progress === 100 ? 'text-emerald-400' : 'text-neutral-300'">
+                      {{ progress }}%
+                    </span>
+
+                    <!-- Звезда избранного (поднимает аудит в топ списка) -->
+                    <button (click)="toggleAuditBookmark(audit, $event)"
+                      [title]="isFav ? 'Убрать из избранного' : 'В избранное'"
+                      class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-all active:scale-90"
+                      [ngClass]="isFav
+                        ? 'bg-amber-950/50 border-amber-500/50 text-amber-400'
+                        : 'bg-neutral-950 border-neutral-800 text-neutral-500 hover:text-amber-300'">
+                      ★
+                    </button>
+                  </div>
                 </div>
 
                 <div class="w-full h-1.5 bg-neutral-950 rounded-full overflow-hidden border border-neutral-800">
@@ -266,21 +291,34 @@ import { TAudit, EJobStatus, ESubjobStatus } from '../audit.types';
 
                 <!-- Подзадачи (Subjobs) -->
                 @if (job.subjobs && job.subjobs.length > 0) {
-                <div class="pl-4 sm:pl-6 space-y-2 border-l-2 border-neutral-800 ml-1.5 pt-1">
+                <div class="pl-4 sm:pl-6 space-y-1.5 border-l-2 border-neutral-800 ml-1.5 pt-1">
                   @for (sub of job.subjobs; track sub.id) {
+                  @let isSubDone = sub.status === ESubjobStatus.IS_DONE;
                   <div (click)="socketService.toggleSubjobDone(audit.id, job.id, sub.id)"
-                    class="flex items-start gap-2.5 text-xs sm:text-sm font-mono py-1.5 px-2 -mx-2 rounded-lg hover:bg-neutral-900/80 active:bg-neutral-900 cursor-pointer select-none group transition-colors">
-                    <span class="text-base leading-none mt-0.5 shrink-0">
-                      {{ sub.status === ESubjobStatus.IS_DONE ? '☑' : '☐' }}
+                    class="flex items-start gap-2.5 text-xs sm:text-sm font-mono py-1.5 px-2.5 -mx-2 rounded-xl hover:bg-neutral-900/90 active:bg-neutral-900 cursor-pointer select-none group transition-colors">
+
+                    <!-- Кастомный чекбокс -->
+                    <span
+                      class="w-4 h-4 mt-[2px] rounded-[5px] border flex items-center justify-center shrink-0 transition-all"
+                      [ngClass]="isSubDone
+                        ? 'bg-emerald-600 border-emerald-500 text-white shadow-sm'
+                        : 'bg-neutral-900 border-neutral-700 group-hover:border-emerald-500/60'">
+                      @if (isSubDone) {
+                      <svg class="w-3 h-3 stroke-[3]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                      </svg>
+                      }
                     </span>
-                    <span class="leading-snug"
-                      [ngClass]="sub.status === ESubjobStatus.IS_DONE ? 'text-neutral-500 line-through' : 'text-neutral-200 group-hover:text-white'">
+
+                    <span class="leading-snug transition-colors"
+                      [ngClass]="isSubDone ? 'text-neutral-500 line-through' : 'text-neutral-200 group-hover:text-white'">
                       {{ sub.name }}
                     </span>
                   </div>
                   }
                 </div>
                 }
+
               </div>
               } @empty {
               <p class="text-xs font-mono text-neutral-500 text-center py-4">В этом аудите пока нет задач</p>
@@ -391,7 +429,43 @@ export class AuditPrivateViewComponent implements OnInit, OnDestroy {
   public readonly ESubjobStatus = ESubjobStatus;
 
   public readonly selectedAuditId = signal<string | null>(null);
-  public readonly commentDraft = signal('');
+  public readonly commentDraft = signal<string>('');
+  public readonly searchQuery = signal<string>('');
+
+  // Избранные аудиты (единый ключ с публичной версией)
+  public readonly itemBookmarks = signal<IAuditItemBookmark[]>(loadBookmarks());
+
+  // Список аудитов: фильтрация по поиску + подъём избранных в топ
+  public readonly sortedAudits = computed<TAudit[]>(() => {
+    const chatId = this.tg_chat_id();
+    const query = this.searchQuery().trim().toLowerCase();
+
+    const favIds = new Set(
+      this.itemBookmarks()
+        .filter((b) => b.tg_chat_id === chatId)
+        .map((b) => b.auditId)
+    );
+
+    const list = query
+      ? this.socketService.audits().filter((audit) => {
+          const inHeader =
+            audit.name.toLowerCase().includes(query) ||
+            (audit.description || '').toLowerCase().includes(query) ||
+            (audit.comment || '').toLowerCase().includes(query);
+          const inJobs = audit.jobs?.some((j) =>
+            j.name.toLowerCase().includes(query)
+          );
+          return inHeader || inJobs;
+        })
+      : this.socketService.audits();
+
+    return [...list].sort((a, b) => {
+      const aFav = favIds.has(a.id) ? 1 : 0;
+      const bFav = favIds.has(b.id) ? 1 : 0;
+      return bFav - aFav;
+    });
+  });
+
   public readonly selectedAudit = computed<TAudit | null>(() => {
   const id = this.selectedAuditId();
   if (!id) return null;
@@ -416,27 +490,39 @@ export class AuditPrivateViewComponent implements OnInit, OnDestroy {
   public readonly activeSubjobInputJobId = signal<string | null>(null);
   public newSubjobName = '';
 
-  public readonly searchQuery = signal<string>('');
-
-  public readonly sortedAudits = computed<TAudit[]>(() => {
-    const query = this.searchQuery().trim().toLowerCase();
-    const list = this.socketService.audits();
-
-    if (!query) return list;
-
-    return list.filter((audit) => {
-      const inHeader =
-        audit.name.toLowerCase().includes(query) ||
-        (audit.description || '').toLowerCase().includes(query) ||
-        (audit.comment || '').toLowerCase().includes(query);
-
-      const inJobs = audit.jobs?.some((j) =>
-        j.name.toLowerCase().includes(query)
-      );
-
-      return inHeader || inJobs;
+  constructor() {
+    effect(() => {
+      const chatId = this.tg_chat_id();
+      if (chatId) {
+        this.socketService.connectToRoom(chatId);
+      }
     });
-  });
+
+    effect(() => {
+      localStorage.setItem(ITEM_BOOKMARKS_KEY, JSON.stringify(this.itemBookmarks()));
+    });
+  }
+
+  public isAuditBookmarked(auditId: string): boolean {
+    const chatId = this.tg_chat_id();
+    return this.itemBookmarks().some((b) => b.tg_chat_id === chatId && b.auditId === auditId);
+  }
+
+  public toggleAuditBookmark(audit: TAudit, event?: Event): void {
+    event?.stopPropagation();
+    const chatId = this.tg_chat_id();
+
+    if (this.isAuditBookmarked(audit.id)) {
+      this.itemBookmarks.update((prev) =>
+        prev.filter((b) => !(b.tg_chat_id === chatId && b.auditId === audit.id))
+      );
+    } else {
+      this.itemBookmarks.update((prev) => [
+        ...prev,
+        { tg_chat_id: chatId, auditId: audit.id, auditName: audit.name },
+      ]);
+    }
+  }
 
   ngOnInit(): void {
     this.socketService.connectToRoom(this.tg_chat_id());

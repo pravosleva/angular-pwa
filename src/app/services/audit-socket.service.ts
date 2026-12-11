@@ -7,6 +7,7 @@ import {
   TAudit,
   IJob,
   EJobStatus,
+  ESubjobStatus, // <--- Добавляем импорт
   EAuditSocketIncoming,
   EAuditSocketOutgoing,
 } from '../pages/audit-list/audit.types';
@@ -212,6 +213,26 @@ export class AuditSocketService {
 
   public toggleJobDone(auditId: string, jobId: string): void {
     if (!this.socket || !this.currentRoom) return;
+
+    // 1. Optimistic Update: мгновенно переключаем статус задачи в сигнале
+    this.audits.update((prev) =>
+      prev.map((audit) => {
+        if (audit.id !== auditId) return audit;
+        return {
+          ...audit,
+          jobs: audit.jobs.map((job) => {
+            if (job.id !== jobId) return job;
+            const nextStatus =
+              job.status === EJobStatus.IS_DONE
+                ? EJobStatus.IN_PROGRESS
+                : EJobStatus.IS_DONE;
+            return { ...job, status: nextStatus };
+          }),
+        };
+      })
+    );
+
+    // 2. Отправляем реальную команду на сервер
     this.socket.emit(EAuditSocketIncoming.JOB_TOGGLE_DONE, {
       room: this.currentRoom,
       auditId,
@@ -240,6 +261,32 @@ export class AuditSocketService {
 
   public toggleSubjobDone(auditId: string, jobId: string, subjobId: string): void {
     if (!this.socket || !this.currentRoom) return;
+
+    // 1. Optimistic Update: мгновенно переключаем статус подзадачи в сигнале
+    this.audits.update((prev) =>
+      prev.map((audit) => {
+        if (audit.id !== auditId) return audit;
+        return {
+          ...audit,
+          jobs: audit.jobs.map((job) => {
+            if (job.id !== jobId) return job;
+            return {
+              ...job,
+              subjobs: job.subjobs.map((sub) => {
+                if (sub.id !== subjobId) return sub;
+                const nextStatus =
+                  sub.status === ESubjobStatus.IS_DONE
+                    ? ESubjobStatus.IN_PROGRESS
+                    : ESubjobStatus.IS_DONE;
+                return { ...sub, status: nextStatus };
+              }),
+            };
+          }),
+        };
+      })
+    );
+
+    // 2. Отправляем событие на сервер (ответ перезапишет аудит актуальным стейтом)
     this.socket.emit(EAuditSocketIncoming.SUBJOB_TOGGLE_DONE, {
       room: this.currentRoom,
       auditId,

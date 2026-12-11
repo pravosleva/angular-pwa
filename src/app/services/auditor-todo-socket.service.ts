@@ -183,22 +183,48 @@ export class AuditorTodoSocketService {
   public updateTodo(todo: ITodo, patch: Partial<ITodoItem> & { namespace?: string }): void {
     if (!this.socket || !this.currentRoom) return;
     const targetNamespace = patch.namespace?.trim() || todo.namespace;
+    const updatedLabel = (patch.label ?? todo.label).trim();
+    const updatedDescription = (patch.description ?? todo.description ?? todo.descr ?? '').trim();
+    const updatedStatus = patch.status ?? todo.status;
+    const updatedPriority = patch.priority ?? todo.priority;
 
+    // 1. Optimistic Update: мгновенно обновляем задачу в сигнале todos
+    this.todos.update((prev) =>
+      prev.map((item) => {
+        if (item.id !== todo.id) return item;
+        return {
+          ...item,
+          namespace: targetNamespace,
+          label: updatedLabel,
+          description: updatedDescription,
+          descr: updatedDescription,
+          status: updatedStatus,
+          priority: updatedPriority,
+        };
+      })
+    );
+
+    // 2. Отправляем команду на сервер (при приходе s:todo-2023:todo-item-updated запись обновится актуальным ответом)
     this.socket.emit(ETodoSocketIncoming.UPDATE_TODO_ITEM, {
       room: this.currentRoom,
       namespace: targetNamespace,
       todoId: todo.id,
       newTodoItem: {
-        label: (patch.label ?? todo.label).trim(),
-        description: (patch.description ?? todo.description ?? todo.descr ?? '').trim(),
-        status: patch.status ?? todo.status,
-        priority: patch.priority ?? todo.priority,
+        label: updatedLabel,
+        description: updatedDescription,
+        status: updatedStatus,
+        priority: updatedPriority,
       },
     });
   }
 
   public removeTodo(todoId: number, namespace: string): void {
     if (!this.socket || !this.currentRoom) return;
+
+    // 1. Optimistic Update: мгновенно убираем карточку из списка
+    this.todos.update((prev) => prev.filter((t) => t.id !== todoId));
+
+    // 2. Отправляем команду удаления на сервер
     this.socket.emit(ETodoSocketIncoming.REMOVE_TODO_ITEM, {
       room: this.currentRoom,
       namespace,
