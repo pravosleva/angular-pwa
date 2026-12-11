@@ -78,17 +78,40 @@ export class AuditorTodoViewComponent implements OnInit, OnDestroy {
 
   // Модалка создания
   public readonly isCreateModalOpen = signal(false);
-  public createNamespace = '';
+  public readonly createNamespace = signal(''); // Переводим в сигнал для мгновенной фильтрации
+  public readonly isCreateNsDropdownOpen = signal(false);
   public createLabel = '';
   public createPriority = 3;
 
   // Модалка редактирования
   public readonly editingTodo = signal<ITodo | null>(null);
-  public editNamespace = '';
+  public readonly editNamespace = signal(''); // Переводим в сигнал для мгновенной фильтрации
+  public readonly isEditNsDropdownOpen = signal(false);
   public editLabel = '';
   public editDescription = '';
   public editPriority = 3;
   public editStatus: ETodoStatus = ETodoStatus.NO_STATUS;
+
+  // Отфильтрованные подсказки для модалки создания
+  public readonly filteredCreateNamespaces = computed(() => {
+    const q = this.createNamespace().trim().toLowerCase();
+    const all = this.todoService.namespaces();
+    return q ? all.filter((ns) => ns.toLowerCase().includes(q)) : all;
+  });
+
+  // Отфильтрованные подсказки для модалки редактирования
+  public readonly filteredEditNamespaces = computed(() => {
+    const q = this.editNamespace().trim().toLowerCase();
+    const all = this.todoService.namespaces();
+    return q ? all.filter((ns) => ns.toLowerCase().includes(q)) : all;
+  });
+
+  // Проверка, является ли введённая категория абсолютно новой
+  public isNewNamespace(value: string): boolean {
+    const trimmed = value.trim().toLowerCase();
+    if (!trimmed) return false;
+    return !this.todoService.namespaces().some((ns) => ns.toLowerCase() === trimmed);
+  }
 
   ngOnInit(): void {
     this.todoService.connectToRoom(this.tg_chat_id());
@@ -119,7 +142,8 @@ export class AuditorTodoViewComponent implements OnInit, OnDestroy {
 
   // Создание
   public openCreateModal(): void {
-    this.createNamespace = this.selectedNamespace() || this.todoService.namespaces()[0] || 'general';
+    this.createNamespace.set(this.selectedNamespace() || this.todoService.namespaces()[0] || 'general');
+    this.isCreateNsDropdownOpen.set(false);
     this.createLabel = '';
     this.createPriority = 3;
     this.isCreateModalOpen.set(true);
@@ -130,14 +154,15 @@ export class AuditorTodoViewComponent implements OnInit, OnDestroy {
   }
 
   public submitCreateTodo(): void {
-    if (!this.createLabel.trim() || !this.createNamespace.trim()) return;
-    this.todoService.addTodo(this.createLabel, this.createNamespace, this.createPriority);
+    if (!this.createLabel.trim() || !this.createNamespace().trim()) return;
+    this.todoService.addTodo(this.createLabel, this.createNamespace(), this.createPriority);
     this.closeCreateModal();
   }
   // Редактирование
   public openEditModal(todo: ITodo): void {
     this.editingTodo.set(todo);
-    this.editNamespace = todo.namespace;
+    this.editNamespace.set(todo.namespace);
+    this.isEditNsDropdownOpen.set(false);
     this.editLabel = todo.label;
     this.editDescription = todo.description || todo.descr || '';
     this.editPriority = todo.priority || 1;
@@ -148,9 +173,9 @@ export class AuditorTodoViewComponent implements OnInit, OnDestroy {
   }
   public submitEditTodo(): void {
     const target = this.editingTodo();
-    if (!target || !this.editLabel.trim()) return;
+    if (!target || !this.editLabel.trim() || !this.editNamespace().trim()) return;
     this.todoService.updateTodo(target, {
-      namespace: this.editNamespace,
+      namespace: this.editNamespace(),
       label: this.editLabel,
       description: this.editDescription,
       priority: this.editPriority,

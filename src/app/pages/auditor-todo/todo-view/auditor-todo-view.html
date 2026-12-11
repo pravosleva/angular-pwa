@@ -254,16 +254,58 @@
     </div>
 
     <div class="space-y-4">
-      <div class="flex flex-col gap-1">
+      <!-- Выбор или создание категории (Namespace) -->
+      <div class="flex flex-col gap-1 relative">
         <label class="text-[10px] font-mono uppercase text-neutral-400">Категория (Namespace):</label>
-        <input type="text" list="todo-namespaces" [(ngModel)]="createNamespace"
-          placeholder="Выберите или введите новую..."
-          class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl text-sm focus:outline-none focus:border-amber-500 text-white font-mono" />
-        <datalist id="todo-namespaces">
-          @for (ns of todoService.namespaces(); track ns) {
-          <option [value]="ns"></option>
+        <div class="relative">
+          <input type="text"
+            [ngModel]="createNamespace()"
+            (ngModelChange)="createNamespace.set($event); isCreateNsDropdownOpen.set(true)"
+            (focus)="isCreateNsDropdownOpen.set(true)"
+            placeholder="Поиск или ввод новой категории..."
+            class="w-full bg-neutral-950 border border-neutral-800 p-2.5 pr-9 rounded-xl text-sm focus:outline-none focus:border-amber-500 text-white font-mono" />
+
+          @if (createNamespace()) {
+          <button type="button"
+            (click)="createNamespace.set(''); isCreateNsDropdownOpen.set(true)"
+            title="Очистить и показать все"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-200 text-xs font-mono p-1">
+            ✕
+          </button>
           }
-        </datalist>
+        </div>
+
+        <!-- Выпадающий список существующих категорий + создание новой -->
+        @if (isCreateNsDropdownOpen()) {
+        <div class="mt-1 max-h-44 overflow-y-auto bg-neutral-950 border border-neutral-800 rounded-xl shadow-2xl p-1.5 space-y-1 z-20">
+          @if (isNewNamespace(createNamespace())) {
+          <button type="button"
+            (click)="isCreateNsDropdownOpen.set(false)"
+            class="w-full text-left px-3 py-2 rounded-lg bg-amber-950/40 border border-amber-800/50 text-amber-300 font-mono text-xs flex items-center justify-between hover:bg-amber-950/70 transition-colors">
+            <span>+ Создать «{{ createNamespace().trim() }}»</span>
+            <span class="text-[10px] uppercase opacity-75">Новая</span>
+          </button>
+          }
+
+          @for (ns of filteredCreateNamespaces(); track ns) {
+          <button type="button"
+            (click)="createNamespace.set(ns); isCreateNsDropdownOpen.set(false)"
+            class="w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-colors flex items-center justify-between"
+            [ngClass]="createNamespace() === ns
+              ? 'bg-neutral-800 text-amber-400 font-bold'
+              : 'text-neutral-300 hover:bg-neutral-900'">
+            <span>#{{ ns }}</span>
+            @if (createNamespace() === ns) {
+            <span>✓</span>
+            }
+          </button>
+          } @empty {
+            @if (!isNewNamespace(createNamespace())) {
+            <div class="px-3 py-2 text-xs font-mono text-neutral-500">Нет загруженных категорий</div>
+            }
+          }
+        </div>
+        }
       </div>
 
       <div class="flex flex-col gap-1">
@@ -290,7 +332,7 @@
           class="p-3 border border-neutral-800 hover:bg-neutral-850 font-bold rounded-xl text-xs uppercase tracking-wider font-mono transition-colors">
           Отмена
         </button>
-        <button (click)="submitCreateTodo()" [disabled]="!createLabel.trim() || !createNamespace.trim()"
+        <button (click)="submitCreateTodo()" [disabled]="!createLabel.trim() || !createNamespace().trim()"
           class="p-3 bg-amber-600 hover:bg-amber-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-bold rounded-xl text-xs uppercase tracking-wider font-mono transition-all text-white">
           Добавить
         </button>
@@ -312,15 +354,53 @@
     </div>
 
     <div class="space-y-4">
-      <div class="flex flex-col gap-1">
+      <!-- Редактирование или смена категории (Namespace) -->
+      <div class="flex flex-col gap-1 relative">
         <label class="text-[10px] font-mono uppercase text-neutral-400">Категория:</label>
-        <input type="text" list="todo-namespaces-edit" [(ngModel)]="editNamespace"
-          class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl text-sm focus:outline-none focus:border-amber-500 text-white font-mono" />
-        <datalist id="todo-namespaces-edit">
-          @for (ns of todoService.namespaces(); track ns) {
-          <option [value]="ns"></option>
+        <div class="relative">
+          <input type="text"
+            [ngModel]="editNamespace()"
+            (ngModelChange)="editNamespace.set($event); isEditNsDropdownOpen.set(true)"
+            (focus)="isEditNsDropdownOpen.set(true)"
+            placeholder="Поиск или ввод новой категории..."
+            class="w-full bg-neutral-950 border border-neutral-800 p-2.5 pr-9 rounded-xl text-sm focus:outline-none focus:border-amber-500 text-white font-mono" />
+
+          @if (editNamespace()) {
+          <button type="button"
+            (click)="editNamespace.set(''); isEditNsDropdownOpen.set(true)"
+            title="Очистить и показать все"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-200 text-xs font-mono p-1">
+            ✕
+          </button>
           }
-        </datalist>
+        </div>
+
+        @if (isEditNsDropdownOpen()) {
+        <div class="mt-1 max-h-44 overflow-y-auto bg-neutral-950 border border-neutral-800 rounded-xl shadow-2xl p-1.5 space-y-1 z-20">
+          @if (isNewNamespace(editNamespace())) {
+          <button type="button"
+            (click)="isEditNsDropdownOpen.set(false)"
+            class="w-full text-left px-3 py-2 rounded-lg bg-amber-950/40 border border-amber-800/50 text-amber-300 font-mono text-xs flex items-center justify-between hover:bg-amber-950/70 transition-colors">
+            <span>+ Создать «{{ editNamespace().trim() }}»</span>
+            <span class="text-[10px] uppercase opacity-75">Новая</span>
+          </button>
+          }
+
+          @for (ns of filteredEditNamespaces(); track ns) {
+          <button type="button"
+            (click)="editNamespace.set(ns); isEditNsDropdownOpen.set(false)"
+            class="w-full text-left px-3 py-2 rounded-lg font-mono text-xs transition-colors flex items-center justify-between"
+            [ngClass]="editNamespace() === ns
+              ? 'bg-neutral-800 text-amber-400 font-bold'
+              : 'text-neutral-300 hover:bg-neutral-900'">
+            <span>#{{ ns }}</span>
+            @if (editNamespace() === ns) {
+            <span>✓</span>
+            }
+          </button>
+          }
+        </div>
+        }
       </div>
 
       <div class="flex flex-col gap-1">
