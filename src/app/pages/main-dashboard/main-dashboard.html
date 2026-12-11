@@ -10,7 +10,7 @@
         <div class="flex justify-between items-center">
           <span class="text-2xl">🚗</span>
           <span
-            class="text-[10px] font-mono uppercase bg-blue-950 border border-blue-800 text-blue-400 px-2 py-0.5 rounded">v2022</span>
+            class="text-[10px] font-mono uppercase bg-blue-950 border border-blue-800 text-blue-400 px-2 py-0.5 rounded">API</span>
         </div>
         <h3 class="text-lg font-bold text-neutral-200 group-hover:text-blue-400 transition-colors">AutoPark</h3>
         <p class="text-xs text-neutral-400 font-mono leading-relaxed line-clamp-2">
@@ -31,7 +31,7 @@
         <div class="flex justify-between items-center">
           <span class="text-2xl">📅</span>
           <span
-            class="text-[10px] font-mono uppercase bg-purple-950 border border-purple-800 text-purple-400 px-2 py-0.5 rounded">Active</span>
+            class="text-[10px] font-mono uppercase bg-purple-950 border border-purple-800 text-purple-400 px-2 py-0.5 rounded">Local</span>
         </div>
         <h3 class="text-lg font-bold text-neutral-200 group-hover:text-purple-400 transition-colors">Event Manager</h3>
         <p class="text-xs text-neutral-400 font-mono leading-relaxed line-clamp-2">
@@ -52,7 +52,7 @@
         <div class="flex justify-between items-center">
           <span class="text-2xl">✅</span>
           <span
-            class="text-[10px] font-mono uppercase bg-emerald-950 border border-emerald-800 text-emerald-400 px-2 py-0.5 rounded">Live</span>
+            class="text-[10px] font-mono uppercase bg-emerald-950 border border-emerald-800 text-emerald-400 px-2 py-0.5 rounded">Socket</span>
         </div>
         <h3 class="text-lg font-bold text-neutral-200 group-hover:text-emerald-400 transition-colors">AuditList</h3>
         <p class="text-xs text-neutral-400 font-mono leading-relaxed line-clamp-2">
@@ -73,7 +73,7 @@
         <div class="flex justify-between items-center">
           <span class="text-2xl">⚡</span>
           <span
-            class="text-[10px] font-mono uppercase bg-amber-950 border border-amber-800 text-amber-400 px-2 py-0.5 rounded">Tasks</span>
+            class="text-[10px] font-mono uppercase bg-emerald-950 border border-emerald-800 text-emerald-400 px-2 py-0.5 rounded">Socket</span>
         </div>
         <h3 class="text-lg font-bold text-neutral-200 group-hover:text-amber-400 transition-colors">AuditorTodo</h3>
         <p class="text-xs text-neutral-400 font-mono leading-relaxed line-clamp-2">
@@ -89,10 +89,37 @@
 
   </div>
 
-    <!-- Блок быстрого доступа к избранным аудитам и комнатам -->
-  @if (favoriteRooms().length > 0 || favoriteAudits().length > 0) {
+  <!-- Блок быстрого доступа к избранным элементам -->
+  @if (favoriteReports().length > 0 || favoriteRooms().length > 0 || favoriteAudits().length > 0) {
   <div class="w-full max-w-2xl mt-6 space-y-4">
 
+    <!-- Избранные машины (отчёты ТО) -->
+    @if (favoriteReports().length > 0) {
+    <div class="space-y-2">
+      <div class="text-[10px] font-mono uppercase text-neutral-500 px-1">
+        🚗 Избранные машины (выписки ТО):
+      </div>
+      <div class="flex flex-wrap gap-2">
+        @for (bm of favoriteReports(); track bm.id) {
+        <a [routerLink]="['/autopark', bm.tg_chat_id, bm.project_id, 'report']"
+          [queryParams]="{ mileage: bm.mileage }"
+          class="group pl-3 pr-2 py-2 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 hover:border-blue-700/60 rounded-xl font-mono text-xs text-neutral-300 flex items-center gap-2 transition-all active:scale-95">
+          <span class="text-blue-400">★</span>
+          <span class="font-sans font-bold truncate max-w-[140px]">{{ bm.carName }}</span>
+          <span class="text-[10px] text-blue-400/90 bg-blue-950/40 border border-blue-900/40 px-1.5 py-0.5 rounded">
+            {{ bm.mileage | number }} км
+          </span>
+          <button (click)="removeReportBookmark(bm.id, $event)" title="Удалить из избранного"
+            class="w-5 h-5 rounded-md hover:bg-red-950/50 text-neutral-500 hover:text-red-400 flex items-center justify-center text-[10px] ml-0.5 transition-colors">
+            ✕
+          </button>
+        </a>
+        }
+      </div>
+    </div>
+    }
+
+    <!-- Избранные комнаты AuditList -->
     @if (favoriteRooms().length > 0) {
     <div class="space-y-2">
       <div class="text-[10px] font-mono uppercase text-neutral-500 px-1">
@@ -111,6 +138,7 @@
     </div>
     }
 
+    <!-- Закреплённые чек-листы AuditList -->
     @if (favoriteAudits().length > 0) {
     <div class="space-y-2">
       <div class="text-[10px] font-mono uppercase text-neutral-500 px-1">

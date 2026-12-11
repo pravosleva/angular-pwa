@@ -12,6 +12,7 @@ import {
   CarItem,
 } from '../garage/garage';
 import { AutoparkStoreService } from '../../../services/autopark-store.service';
+import { AutoResizeDirective } from '../../../shared/directives/auto-resize.directive';
 
 /**
  * Расширенные интерфейсы для UI-отображения прогресса износа/сервиса
@@ -48,7 +49,7 @@ type TProjectDataResponse = {
 @Component({
   selector: 'app-car-details',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, AutoResizeDirective],
   templateUrl: './car-details.html',
   styles: []
 })

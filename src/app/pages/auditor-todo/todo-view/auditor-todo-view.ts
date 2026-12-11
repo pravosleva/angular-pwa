@@ -8,11 +8,12 @@ import {
   ETodoStatus,
   TODO_STATUS_LABELS,
 } from '../auditor-todo.types';
+import { AutoResizeDirective } from '../../../shared/directives/auto-resize.directive';
 
 @Component({
   selector: 'app-auditor-todo-view',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, AutoResizeDirective],
   templateUrl: './auditor-todo-view.html',
 })
 export class AuditorTodoViewComponent implements OnInit, OnDestroy {

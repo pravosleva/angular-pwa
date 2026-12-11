@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuditSocketService } from '../../../services/audit-socket.service';
 import { TAudit, EJobStatus, ESubjobStatus, IAuditItemBookmark } from '../audit.types';
+import { AutoResizeDirective } from '../../../shared/directives/auto-resize.directive';
 
 const ITEM_BOOKMARKS_KEY = 'audit_list_item_bookmarks_v1';
 
@@ -19,7 +20,7 @@ function loadBookmarks(): IAuditItemBookmark[] {
 @Component({
   selector: 'app-audit-private-view',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, AutoResizeDirective],
   template: `
     <div class="min-h-screen bg-neutral-950 font-sans text-neutral-100 px-0 py-4 md:p-8">
       <div class="max-w-4xl mx-auto space-y-5 md:space-y-6">
@@ -217,6 +218,7 @@ function loadBookmarks(): IAuditItemBookmark[] {
               </div>
               <textarea
                 #commentBox
+                appAutoResize
                 [rows]="commentDraft() ? 4 : 2"
                 [ngModel]="commentDraft()"
                 (ngModelChange)="commentDraft.set($event); autoResizeTextarea(commentBox)"
