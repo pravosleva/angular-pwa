@@ -8,29 +8,31 @@ import { IEventTemplate, IEventLog } from '../interfaces';
   selector: 'app-event-day-details',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
-  template: `
-    <div class="min-h-screen bg-neutral-950 font-sans text-neutral-100 p-4 md:p-8">
-      <div class="max-w-xl mx-auto space-y-6">
+    template: `
+    <!-- 1. Внешний контейнер: убираем горизонтальный padding на мобилках (px-0 py-4 md:p-8) -->
+    <div class="min-h-screen bg-neutral-950 font-sans text-neutral-100 px-0 py-4 md:p-8">
+      <div class="max-w-xl mx-auto space-y-5 md:space-y-6">
 
-        <div class="flex items-center justify-between">
+        <!-- 2. Навигация: оставляем боковые отступы на мобилках -->
+        <div class="flex items-center justify-between px-4 md:px-0">
           <a [routerLink]="['/event', tg_chat_id(), project_id()]" class="text-xs font-mono text-neutral-400 hover:text-purple-400 transition-colors">← Назад к календарю</a>
           <span class="text-xs font-mono text-purple-400 font-bold bg-neutral-900 px-3 py-1 border border-neutral-800 rounded-xl">{{ date() }}</span>
         </div>
 
-        <!-- Секция легенды и выбора событий -->
-        <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 shadow-xl space-y-4">
+        <!-- 3. Секция легенды и выбора событий: edge-to-edge на мобилках -->
+        <div class="bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl p-4 md:p-6 shadow-xl space-y-4">
           <h3 class="text-sm font-bold tracking-tight text-neutral-200 font-mono uppercase">События в этот день</h3>
 
-          <div class="space-y-3">
+          <div class="space-y-2.5 md:space-y-3">
             @for (tpl of templates(); track tpl.id) {
-              <div class="flex items-center justify-between bg-neutral-950 border border-neutral-850 p-4 rounded-xl">
-                <div class="flex items-center gap-3">
+              <div class="flex items-center justify-between gap-3 bg-neutral-950 border border-neutral-850 p-3.5 md:p-4 rounded-xl">
+                <div class="flex items-center gap-3 min-w-0">
                   <!-- Цветной индикатор легенды -->
-                  <div [style.backgroundColor]="tpl.color" class="w-4 h-4 rounded-full ring-2 ring-black/40"></div>
-                  <div>
-                    <span class="text-sm font-bold text-neutral-200">{{ tpl.name }}</span>
+                  <div [style.backgroundColor]="tpl.color" class="w-4 h-4 shrink-0 rounded-full ring-2 ring-black/40"></div>
+                  <div class="flex items-center flex-wrap gap-1.5 min-w-0">
+                    <span class="text-sm font-bold text-neutral-200 truncate">{{ tpl.name }}</span>
                     @if (tpl.hasCycleCounter) {
-                      <span class="text-[9px] font-mono text-purple-400 border border-purple-900/50 px-1.5 py-0.5 ml-2 rounded bg-purple-950/20">Цикличное</span>
+                      <span class="text-[9px] font-mono text-purple-400 border border-purple-900/50 px-1.5 py-0.5 rounded bg-purple-950/20">Цикличное</span>
                     }
                   </div>
                 </div>
@@ -39,7 +41,7 @@ import { IEventTemplate, IEventLog } from '../interfaces';
                 <button (click)="toggleEvent(tpl.id)"
                         [class.bg-purple-600]="isEventLogged(tpl.id)"
                         [class.bg-neutral-800]="!isEventLogged(tpl.id)"
-                        class="px-3 py-1.5 font-mono text-xs font-bold rounded-lg transition-all active:scale-95 text-white">
+                        class="shrink-0 px-3 py-1.5 font-mono text-xs font-bold rounded-lg transition-all active:scale-95 text-white">
                   {{ isEventLogged(tpl.id) ? 'Отмечено ✓' : 'Добавить' }}
                 </button>
               </div>
@@ -49,16 +51,16 @@ import { IEventTemplate, IEventLog } from '../interfaces';
           </div>
         </div>
 
-        <!-- Текстовые логи и комментарии для активных событий -->
+        <!-- 4. Текстовые логи и комментарии: edge-to-edge на мобилках -->
         @if (dayLogs().length > 0) {
-          <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 shadow-xl space-y-4">
+          <div class="bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl p-4 md:p-6 shadow-xl space-y-4">
             <h3 class="text-sm font-bold tracking-tight text-neutral-200 font-mono uppercase">Журнал комментариев (макс. 200 симв.)</h3>
 
-            <div class="space-y-4">
+            <div class="space-y-3 md:space-y-4">
               @for (log of dayLogs(); track log.id) {
-                <div class="space-y-1.5 bg-neutral-950 p-4 border border-neutral-850 rounded-xl">
+                <div class="space-y-2 bg-neutral-950 p-3.5 md:p-4 border border-neutral-850 rounded-xl">
                   <div class="flex items-center gap-2">
-                    <div [style.backgroundColor]="getTemplateColor(log.templateId)" class="w-2.5 h-2.5 rounded-full"></div>
+                    <div [style.backgroundColor]="getTemplateColor(log.templateId)" class="w-2.5 h-2.5 shrink-0 rounded-full"></div>
                     <span class="text-xs font-bold font-mono text-neutral-300">{{ getTemplateName(log.templateId) }}</span>
                   </div>
 
@@ -67,7 +69,7 @@ import { IEventTemplate, IEventLog } from '../interfaces';
                     placeholder="Добавить примечание или симптомы..."
                     [ngModel]="log.comment || ''"
                     (ngModelChange)="updateComment(log.id, $event)"
-                    class="w-full bg-neutral-900 border border-neutral-800 p-2.5 rounded-xl text-xs focus:outline-none focus:border-purple-500 font-mono text-white h-16 resize-none"
+                    class="w-full bg-neutral-900 border border-neutral-800 p-2.5 rounded-xl text-xs focus:outline-none focus:border-purple-500 font-mono text-white h-20 md:h-16 resize-none"
                   ></textarea>
                   <div class="text-[10px] text-neutral-500 font-mono text-right">
                     {{ (log.comment || '').length }}/200
