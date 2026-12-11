@@ -99,7 +99,21 @@ export class DayDetailsComponent implements OnInit {
 
   ngOnInit(): void {
     this.templates.set(JSON.parse(localStorage.getItem(`event_tpls_${this.project_id()}`) || '[]'));
-    this.allLogs.set(JSON.parse(localStorage.getItem(`event_logs_${this.project_id()}`) || '[]'));
+
+    const rawLogs: IEventLog[] = JSON.parse(localStorage.getItem(`event_logs_${this.project_id()}`) || '[]');
+    // Дедупликация при загрузке: оставляем только по одной записи на пару (dateStr + templateId)
+    const seenKeys = new Set<string>();
+    const cleanLogs = rawLogs.filter(log => {
+      const key = `${log.dateStr}_${log.templateId}`;
+      if (seenKeys.has(key)) return false;
+      seenKeys.add(key);
+      return true;
+    });
+
+    this.allLogs.set(cleanLogs);
+    if (cleanLogs.length !== rawLogs.length) {
+      this.save(); // Сразу перезаписываем очищенный массив в localStorage
+    }
   }
 
   public isEventLogged(templateId: string): boolean {
@@ -107,23 +121,33 @@ export class DayDetailsComponent implements OnInit {
   }
 
   public toggleEvent(templateId: string): void {
-    const existingLog = this.dayLogs().find(l => l.templateId === templateId);
+    const currentDate = this.date();
+    const hasLog = this.allLogs().some(
+      l => l.dateStr === currentDate && l.templateId === templateId
+    );
 
-    if (existingLog) {
-      // Удаляем если уже было
-      const updated = this.allLogs().filter(l => l.id !== existingLog.id);
-      this.allLogs.set(updated);
+    if (hasLog) {
+      // Удаляем ВСЕ записи для этой даты и шаблона (гарантированно вычищает даже старые дубли)
+      this.allLogs.update(prev =>
+        prev.filter(l => !(l.dateStr === currentDate && l.templateId === templateId))
+      );
     } else {
-      // Добавляем новую запись
-      const newLog: IEventLog = {
-        id: 'log_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
-        projectId: this.project_id(),
-        templateId,
-        dateStr: this.date(),
-        comment: ''
-      };
-      this.allLogs.update(prev => [...prev, newLog]);
+      // Атомарно добавляем новую запись внутри update(), проверяя актуальное состояние сигнала
+      this.allLogs.update(prev => {
+        if (prev.some(l => l.dateStr === currentDate && l.templateId === templateId)) {
+          return prev;
+        }
+        const newLog: IEventLog = {
+          id: 'log_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+          projectId: this.project_id(),
+          templateId,
+          dateStr: currentDate,
+          comment: ''
+        };
+        return [...prev, newLog];
+      });
     }
+
     this.save();
   }
 

@@ -11,10 +11,43 @@
       <span class="text-xs font-mono text-neutral-500">Аналитический шлюз</span>
     </div>
 
-    <!-- 3. Заголовок страницы: на всю ширину без скруглений на мобилках -->
-    <div class="bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl p-4 md:p-6 shadow-xl">
-      <h2 class="text-lg md:text-xl font-bold text-neutral-100 tracking-tight">Аналитика и Метрики</h2>
-      <p class="text-xs text-neutral-400 mt-1">Автоматический расчет стабильности и длины циклов</p>
+    <!-- 3. Заголовок страницы + Настройка порога склейки -->
+    <div class="bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl p-4 md:p-6 shadow-xl space-y-4">
+      <div>
+        <h2 class="text-lg md:text-xl font-bold text-neutral-100 tracking-tight">Аналитика и Метрики</h2>
+        <p class="text-xs text-neutral-400 mt-1">Автоматический расчет стабильности и длины циклов</p>
+      </div>
+
+      <!-- Блок настройки порога склейки -->
+      <div class="pt-3 border-t border-neutral-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="space-y-0.5">
+          <div class="text-xs font-mono text-neutral-200">Порог склейки отметок</div>
+          <div class="text-[10px] font-mono text-neutral-500">
+            @if (clusterGapDays() === 0) {
+              Каждая отметка считается началом нового цикла
+            } @else {
+              Разрыв до {{ clusterGapDays() }} дн. объединяется в один период
+            }
+          </div>
+        </div>
+
+        <!-- Степпер - / значение / + -->
+        <div class="flex items-center gap-1.5 self-start sm:self-auto">
+          <button (click)="updateClusterGap(clusterGapDays() - 1)" [disabled]="clusterGapDays() <= 0"
+            class="w-8 h-8 bg-neutral-950 border border-neutral-800 hover:border-neutral-700 disabled:opacity-30 rounded-xl font-mono text-sm active:scale-95 transition-all">
+            −
+          </button>
+
+          <div class="px-3 h-8 bg-neutral-950 border border-neutral-800 rounded-xl flex items-center justify-center font-mono text-xs font-bold text-purple-300 min-w-[64px]">
+            {{ clusterGapDays() }} дн.
+          </div>
+
+          <button (click)="updateClusterGap(clusterGapDays() + 1)" [disabled]="clusterGapDays() >= 30"
+            class="w-8 h-8 bg-neutral-950 border border-neutral-800 hover:border-neutral-700 disabled:opacity-30 rounded-xl font-mono text-sm active:scale-95 transition-all">
+            +
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- 4. Основной контур вывода метрик -->
@@ -46,12 +79,12 @@
         </div>
       </div>
 
-            <!-- 📊 УМНЫЙ КАСТОМНЫЙ SVG-ГРАФИК СТАБИЛЬНОСТИ -->
+      <!-- 📊 УМНЫЙ КАСТОМНЫЙ SVG-ГРАФИК СТАБИЛЬНОСТИ -->
       <div class="space-y-2">
         <label class="text-[10px] font-mono uppercase text-neutral-400 block pl-0.5">Диаграмма колебаний циклов:</label>
         <div class="bg-neutral-950 p-3 md:p-4 border border-neutral-850 rounded-xl">
 
-          <svg viewBox="0 0 400 120" class="w-full h-auto overflow-visible">
+          <svg viewBox="0 0 400 120" class="w-full h-auto block">
             <!-- Сетка-ориентир по среднему значению -->
             <line x1="0" [attr.y1]="stat.chart.averageY" x2="400" [attr.y2]="stat.chart.averageY"
               stroke="#262626" stroke-dasharray="4" stroke-width="1" />

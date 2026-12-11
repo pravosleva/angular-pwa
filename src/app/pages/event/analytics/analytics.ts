@@ -1,8 +1,8 @@
-import { Component, signal, computed, inject, OnInit, input } from '@angular/core';
+import { Component, signal, computed, OnInit, input, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IEventTemplate, IEventLog } from '../interfaces';
-
 interface IChartPoint {
   x: number;
   y: number;
@@ -42,25 +42,45 @@ export class AnalyticsComponent implements OnInit {
   public readonly templates = signal<IEventTemplate[]>([]);
   public readonly logs = signal<IEventLog[]>([]);
 
+  // Порог склейки последовательных отметок (в днях)
+  public readonly clusterGapDays = signal<number>(4);
+
   ngOnInit(): void {
     this.templates.set(JSON.parse(localStorage.getItem(`event_tpls_${this.project_id()}`) || '[]'));
     this.logs.set(JSON.parse(localStorage.getItem(`event_logs_${this.project_id()}`) || '[]'));
+
+    const savedGap = localStorage.getItem(`event_cluster_gap_${this.project_id()}`);
+    if (savedGap !== null && !isNaN(Number(savedGap))) {
+      this.clusterGapDays.set(Number(savedGap));
+    }
+  }
+
+  public updateClusterGap(value: number | string): void {
+    const num = Math.max(0, Math.min(30, Number(value) || 0));
+    this.clusterGapDays.set(num);
   }
 
   /**
    * КРИТИЧЕСКИЙ РАСЧЕТ: Математический анализ цепочек дат для вычисления средних значений
    */
-    public readonly cycleStats = computed<ICycleStat[]>(() => {
+  public readonly cycleStats = computed<ICycleStat[]>(() => {
     const allTpls = this.templates().filter(t => t.hasCycleCounter);
     const allLogs = this.logs();
+    const gapThreshold = this.clusterGapDays(); // <--- Подписываем computed на сигнал порога
     const stats: ICycleStat[] = [];
 
     allTpls.forEach(tpl => {
-      const tplLogs = allLogs
-        .filter(l => l.templateId === tpl.id)
-        .sort((a, b) => a.dateStr.localeCompare(b.dateStr));
+      // 1. Извлекаем уникальные даты отметок этого шаблона и сортируем по возрастанию
+      const uniqueDates = Array.from(
+        new Set(
+          allLogs
+            .filter(l => l.templateId === tpl.id)
+            .map(l => l.dateStr)
+        )
+      ).sort((a, b) => a.localeCompare(b));
 
-      if (tplLogs.length < 2) return;
+      // Нам нужно минимум 2 уникальные даты, чтобы зафиксировать хотя бы один завершенный цикл
+      if (uniqueDates.length < 2) return;
 
       const history: ICycleStat['history'] = [];
       let totalDays = 0;
@@ -69,18 +89,18 @@ export class AnalyticsComponent implements OnInit {
 
       const periodStarts: string[] = [];
 
-      for (let i = 0; i < tplLogs.length; i++) {
+      for (let i = 0; i < uniqueDates.length; i++) {
         if (i === 0) {
-          periodStarts.push(tplLogs[i].dateStr);
+          periodStarts.push(uniqueDates[i]);
           continue;
         }
 
-        const prevTs = new Date(tplLogs[i - 1].dateStr).getTime();
-        const currTs = new Date(tplLogs[i].dateStr).getTime();
+        const prevTs = new Date(uniqueDates[i - 1]).getTime();
+        const currTs = new Date(uniqueDates[i]).getTime();
         const diffDays = Math.round((currTs - prevTs) / (1000 * 60 * 60 * 24));
 
-        if (diffDays > 4) {
-          periodStarts.push(tplLogs[i].dateStr);
+        if (diffDays > gapThreshold) {
+          periodStarts.push(uniqueDates[i]);
         }
       }
 
@@ -105,19 +125,20 @@ export class AnalyticsComponent implements OnInit {
       const averageDays = Math.round(totalDays / history.length);
 
       // --- АВТОМАТИЧЕСКОЕ МАСШТАБИРОВАНИЕ SVG (viewBox: 400 x 120) ---
-      const padX = 16; // Небольшой отступ по бокам, чтобы крайние подписи не обрезались
+      const padX = 18;
       const usableWidth = 400 - padX * 2;
-      const topY = 24;    // Верхняя граница (с запасом под текст "XXд")
-      const bottomY = 106; // Нижняя граница
+      const topY = 24;
+      const bottomY = 104;
       const usableHeight = bottomY - topY;
 
-      // Добавляем небольшой визуальный буфер сверху и снизу шкалы
-      const scaleMin = Math.max(0, minDays - 3);
-      const scaleMax = maxDays + 3;
+      // Убрали Math.max(0, ...): теперь нижняя граница всегда динамически подстраивается под minDays
+      const paddingVal = Math.max(1, Math.round((maxDays - minDays) * 0.15));
+      const scaleMin = minDays - paddingVal;
+      const scaleMax = maxDays + paddingVal;
       const range = scaleMax - scaleMin || 1;
 
       const getY = (val: number): number => {
-        if (minDays === maxDays) return (topY + bottomY) / 2; // Если все циклы одинаковые — рисуем строго по центру
+        if (minDays === maxDays) return Math.round((topY + bottomY) / 2);
         const normalized = (val - scaleMin) / range;
         return Math.round(bottomY - normalized * usableHeight);
       };
