@@ -51,6 +51,11 @@ export class ProjectViewComponent implements OnInit {
     return date.toLocaleString('ru-RU', { month: 'long', year: 'numeric' });
   });
 
+  public readonly isCurrentMonthView = computed(() => {
+    const now = new Date();
+    return this.currentYear() === now.getFullYear() && this.currentMonth() === now.getMonth();
+  });
+
   // Предустановленная палитра цветов для быстрого клика
   public readonly colorPalette = ['#EF4444', '#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6'];
 
@@ -120,6 +125,12 @@ export class ProjectViewComponent implements OnInit {
     } else {
       this.currentMonth.update(m => m + 1);
     }
+  }
+
+  public goToToday(): void {
+    const now = new Date();
+    this.currentYear.set(now.getFullYear());
+    this.currentMonth.set(now.getMonth());
   }
 
   /**

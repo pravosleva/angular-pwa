@@ -16,6 +16,13 @@
         <button (click)="prevMonth()"
           class="p-2 bg-neutral-950 border border-neutral-800 hover:border-neutral-700 rounded-xl font-mono text-sm">◀</button>
         <h3 class="text-base font-bold capitalize font-mono text-purple-400">{{ monthName() }}</h3>
+        <!-- 🚨 Кнопка возврата к текущему месяцу (показывается только если ушли с него) -->
+        @if (!isCurrentMonthView()) {
+        <button (click)="goToToday()"
+          class="text-[10px] font-mono text-neutral-400 hover:text-purple-300 bg-neutral-950 border border-neutral-800 hover:border-purple-900/60 px-2 py-0.5 rounded-full transition-colors">
+          ↺ Сегодня
+        </button>
+        }
         <button (click)="nextMonth()"
           class="p-2 bg-neutral-950 border border-neutral-800 hover:border-neutral-700 rounded-xl font-mono text-sm">▶</button>
       </div>
