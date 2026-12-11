@@ -166,38 +166,54 @@ export class ReportComponent implements OnInit, OnDestroy {
     }
   }
 
-  // 🚨 НОВОЕ: Добавить текущую конфигурацию в закладки
+  // Добавить/удалить текущую конфигурацию из закладок
   public toggleBookmark(): void {
     const chatId = this.tg_chat_id();
     const projectId = this.project_id();
     const mileage = this.currentVehicleMileage();
-    const carName = this.currentReport()?.name || `Авто #${projectId}`;
+    const defaultCarName = this.currentReport()?.name || `Авто #${projectId}`;
 
     if (this.isCurrentBookmarked()) {
-      // Удаляем из закладок
       this.bookmarks.update(prev => prev.filter(
         b => !(b.tg_chat_id === chatId && b.project_id === projectId && b.mileage === mileage)
       ));
-    } else {
-      // Добавляем новую закладку
-      const newBookmark: IReportBookmark = {
-        id: `bm_${Date.now()}`,
-        tg_chat_id: chatId,
-        project_id: projectId,
-        mileage: mileage,
-        carName: carName
-      };
-      this.bookmarks.update(prev => [...prev, newBookmark]);
+      return;
     }
+
+    const customName = prompt('Название закладки в избранном:', defaultCarName);
+    if (customName === null) return; // Если нажали «Отмена» — не добавляем
+
+    const newBookmark: IReportBookmark = {
+      id: `bm_${Date.now()}`,
+      tg_chat_id: chatId,
+      project_id: projectId,
+      mileage: mileage,
+      carName: customName.trim() || defaultCarName
+    };
+    this.bookmarks.update(prev => [...prev, newBookmark]);
   }
 
-  // 🚨 НОВОЕ: Точечное удаление закладки из списка по ID
+  // Переименовать существующую закладку
+  public editBookmarkLabel(bm: IReportBookmark, event: Event): void {
+    event.stopPropagation();
+    const newName = prompt('Новое название закладки:', bm.carName);
+    if (newName === null) return;
+
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+
+    this.bookmarks.update(prev =>
+      prev.map(item => (item.id === bm.id ? { ...item, carName: trimmed } : item))
+    );
+  }
+
+  // Точечное удаление закладки из списка по ID
   public deleteBookmark(id: string, event: Event): void {
     event.stopPropagation(); // Предотвращаем триггер перехода по ссылке
     this.bookmarks.update(prev => prev.filter(b => b.id !== id));
   }
 
-  // 🚨 НОВОЕ: Хелпер для проверки подсвечивания активной закладки в списке
+  // Хелпер для проверки подсвечивания активной закладки в списке
   public isBookmarkActive(b: IReportBookmark): boolean {
     return b.tg_chat_id === this.tg_chat_id() &&
            b.project_id === this.project_id() &&
