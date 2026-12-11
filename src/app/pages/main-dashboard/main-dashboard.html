@@ -45,5 +45,92 @@
       </div>
     </div>
 
+    <!-- Карточка: AuditList -->
+    <div [routerLink]="getProjectRoute('audit-list')" [queryParams]="hasSavedId() ? {} : { from: '/audit-list' }"
+      class="group p-6 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 hover:border-neutral-700 rounded-2xl shadow-xl transition-all cursor-pointer flex flex-col justify-between h-48 active:scale-[0.99]">
+      <div class="space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-2xl">✅</span>
+          <span
+            class="text-[10px] font-mono uppercase bg-emerald-950 border border-emerald-800 text-emerald-400 px-2 py-0.5 rounded">Live</span>
+        </div>
+        <h3 class="text-lg font-bold text-neutral-200 group-hover:text-emerald-400 transition-colors">AuditList</h3>
+        <p class="text-xs text-neutral-400 font-mono leading-relaxed line-clamp-2">
+          Чек-листы проверок, мониторинг прогресса задач и live-синхронизация по сокету.
+        </p>
+      </div>
+      <div
+        class="flex items-center justify-between text-xs font-mono text-neutral-500 group-hover:text-neutral-300 pt-4 border-t border-neutral-800/40">
+        <span>{{ hasSavedId() ? 'Открыть аудиты' : 'Требуется ID' }}</span>
+        <span>→</span>
+      </div>
+    </div>
+
+    <!-- Карточка: AuditorTodo -->
+    <div [routerLink]="getProjectRoute('auditor-todo')" [queryParams]="hasSavedId() ? {} : { from: '/auditor-todo' }"
+      class="group p-6 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 hover:border-neutral-700 rounded-2xl shadow-xl transition-all cursor-pointer flex flex-col justify-between h-48 active:scale-[0.99]">
+      <div class="space-y-2">
+        <div class="flex justify-between items-center">
+          <span class="text-2xl">⚡</span>
+          <span
+            class="text-[10px] font-mono uppercase bg-amber-950 border border-amber-800 text-amber-400 px-2 py-0.5 rounded">Tasks</span>
+        </div>
+        <h3 class="text-lg font-bold text-neutral-200 group-hover:text-amber-400 transition-colors">AuditorTodo</h3>
+        <p class="text-xs text-neutral-400 font-mono leading-relaxed line-clamp-2">
+          Оперативный список задач аудитора по категориям, статусам и приоритетам.
+        </p>
+      </div>
+      <div
+        class="flex items-center justify-between text-xs font-mono text-neutral-500 group-hover:text-neutral-300 pt-4 border-t border-neutral-800/40">
+        <span>{{ hasSavedId() ? 'Открыть задачи' : 'Требуется ID' }}</span>
+        <span>→</span>
+      </div>
+    </div>
+
   </div>
+
+    <!-- Блок быстрого доступа к избранным аудитам и комнатам -->
+  @if (favoriteRooms().length > 0 || favoriteAudits().length > 0) {
+  <div class="w-full max-w-2xl mt-6 space-y-4">
+
+    @if (favoriteRooms().length > 0) {
+    <div class="space-y-2">
+      <div class="text-[10px] font-mono uppercase text-neutral-500 px-1">
+        ★ Избранные комнаты мониторинга:
+      </div>
+      <div class="flex flex-wrap gap-2">
+        @for (room of favoriteRooms(); track room.tg_chat_id) {
+        <a [routerLink]="['/audit-list', room.tg_chat_id, 'public']"
+          class="px-3 py-2 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 hover:border-emerald-700/60 rounded-xl font-mono text-xs text-neutral-300 flex items-center gap-2 transition-all active:scale-95">
+          <span class="text-emerald-400">📋</span>
+          <span>{{ room.label }}</span>
+          <span class="text-[10px] text-neutral-500">#{{ room.tg_chat_id }}</span>
+        </a>
+        }
+      </div>
+    </div>
+    }
+
+    @if (favoriteAudits().length > 0) {
+    <div class="space-y-2">
+      <div class="text-[10px] font-mono uppercase text-neutral-500 px-1">
+        📌 Закреплённые чек-листы:
+      </div>
+      <div class="flex flex-wrap gap-2">
+        @for (item of favoriteAudits(); track item.tg_chat_id + '_' + item.auditId) {
+        <a [routerLink]="['/audit-list', item.tg_chat_id, 'public']"
+          [queryParams]="{ audit: item.auditId }"
+          class="px-3 py-2 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 hover:border-amber-700/60 rounded-xl font-mono text-xs text-neutral-300 flex items-center gap-2 transition-all active:scale-95">
+          <span class="text-amber-400">★</span>
+          <span class="truncate max-w-[180px]">{{ item.auditName }}</span>
+          <span class="text-[10px] text-neutral-500">#{{ item.tg_chat_id }}</span>
+        </a>
+        }
+      </div>
+    </div>
+    }
+
+  </div>
+  }
+
 </div>

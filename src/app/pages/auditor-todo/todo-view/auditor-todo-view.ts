@@ -1,0 +1,153 @@
+import { Component, OnInit, OnDestroy, inject, input, signal, computed } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { AuditorTodoSocketService } from '../../../services/auditor-todo-socket.service';
+import {
+  ITodo,
+  ETodoStatus,
+  TODO_STATUS_LABELS,
+} from '../auditor-todo.types';
+
+@Component({
+  selector: 'app-auditor-todo-view',
+  standalone: true,
+  imports: [CommonModule, FormsModule, RouterLink],
+  templateUrl: './auditor-todo-view.html',
+})
+export class AuditorTodoViewComponent implements OnInit, OnDestroy {
+  public readonly todoService = inject(AuditorTodoSocketService);
+  public readonly tg_chat_id = input.required<string>();
+
+  public readonly ETodoStatus = ETodoStatus;
+  public readonly statusLabels = TODO_STATUS_LABELS;
+  public readonly allStatuses = Object.values(ETodoStatus);
+
+  // Фильтры
+  public readonly searchQuery = signal<string>(''); // <--- НОВОЕ
+  public readonly selectedNamespace = signal<string | null>(null);
+  public readonly selectedStatus = signal<ETodoStatus | null>(null);
+  public readonly hideDone = signal<boolean>(false);
+
+  // Отфильтрованный и отсортированный список
+  public readonly filteredTodos = computed<ITodo[]>(() => {
+    const query = this.searchQuery().trim().toLowerCase();
+    const ns = this.selectedNamespace();
+    const status = this.selectedStatus();
+    const skipDone = this.hideDone();
+
+    return this.todoService
+      .todos()
+      .filter((t) => {
+        if (ns && t.namespace !== ns) return false;
+        if (status && t.status !== status) return false;
+        if (skipDone && t.status === ETodoStatus.IS_DONE) return false;
+
+        if (query) {
+          const matchLabel = t.label.toLowerCase().includes(query);
+          const matchDesc = (t.description || t.descr || '').toLowerCase().includes(query);
+          const matchNs = (t.namespace || '').toLowerCase().includes(query);
+          if (!matchLabel && !matchDesc && !matchNs) return false;
+        }
+
+        return true;
+      })
+      .sort((a, b) => {
+        if (b.priority !== a.priority) return b.priority - a.priority;
+        return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+      });
+  });
+
+  // Модалка создания
+  public readonly isCreateModalOpen = signal(false);
+  public createNamespace = '';
+  public createLabel = '';
+  public createPriority = 3;
+
+  // Модалка редактирования
+  public readonly editingTodo = signal<ITodo | null>(null);
+  public editNamespace = '';
+  public editLabel = '';
+  public editDescription = '';
+
+  ngOnInit(): void {
+    this.todoService.connectToRoom(this.tg_chat_id());
+  }
+
+  ngOnDestroy(): void {
+    this.todoService.disconnect();
+  }
+
+  public goToPage(page: number): void {
+    this.todoService.requestPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  public changeStatus(todo: ITodo, newStatus: ETodoStatus): void {
+    this.todoService.updateTodo(todo, { status: newStatus });
+  }
+
+  public changePriority(todo: ITodo, newPriority: number): void {
+    if (todo.priority === newPriority) return;
+    this.todoService.updateTodo(todo, { priority: newPriority });
+  }
+
+  public deleteTodo(todo: ITodo): void {
+    if (!confirm(`Удалить задачу "${todo.label}"?`)) return;
+    this.todoService.removeTodo(todo.id, todo.namespace);
+  }
+
+  // Создание
+  public openCreateModal(): void {
+    this.createNamespace = this.selectedNamespace() || this.todoService.namespaces()[0] || 'general';
+    this.createLabel = '';
+    this.createPriority = 3;
+    this.isCreateModalOpen.set(true);
+  }
+
+  public closeCreateModal(): void {
+    this.isCreateModalOpen.set(false);
+  }
+
+  public submitCreateTodo(): void {
+    if (!this.createLabel.trim() || !this.createNamespace.trim()) return;
+    this.todoService.addTodo(this.createLabel, this.createNamespace, this.createPriority);
+    this.closeCreateModal();
+  }
+  // Редактирование
+  public openEditModal(todo: ITodo): void {
+    this.editingTodo.set(todo);
+    this.editNamespace = todo.namespace;
+    this.editLabel = todo.label;
+    this.editDescription = todo.description || todo.descr || '';
+  }
+  public closeEditModal(): void {
+    this.editingTodo.set(null);
+  }
+  public submitEditTodo(): void {
+    const target = this.editingTodo();
+    if (!target || !this.editLabel.trim()) return;
+    this.todoService.updateTodo(target, {
+      namespace: this.editNamespace,
+      label: this.editLabel,
+      description: this.editDescription,
+    });
+    this.closeEditModal();
+  }
+  public getStatusBadgeClass(status: ETodoStatus): string {
+    switch (status) {
+      case ETodoStatus.DANGER:
+      return 'bg-red-950/50 border-red-800/60 text-red-400';
+      case ETodoStatus.WARNING:
+      return 'bg-amber-950/50 border-amber-800/60 text-amber-400';
+      case ETodoStatus.INFO:
+      return 'bg-blue-950/50 border-blue-800/60 text-blue-400';
+      case ETodoStatus.SUCCESS:
+      case ETodoStatus.IS_DONE:
+      return 'bg-emerald-950/50 border-emerald-800/60 text-emerald-400';
+      default:
+      return 'bg-neutral-950 border-neutral-800 text-neutral-400';
+    }
+  }
+
+}

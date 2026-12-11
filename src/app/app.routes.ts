@@ -83,6 +83,46 @@ export const appRoutes: Routes = [
     title: 'Events | Аналитика циклов'
   },
 
+  // 4. Инфраструктура подпроекта: AUDIT-LIST
+  {
+    path: 'audit-list',
+    pathMatch: 'full',
+    redirectTo: 'auth/detect-user?from=/audit-list',
+  },
+  {
+    path: 'audit-list/:tg_chat_id',
+    loadComponent: () =>
+      import('./pages/audit-list/private-view/audit-private-view').then(
+        (m) => m.AuditPrivateViewComponent
+      ),
+    canActivate: [authGuard],
+    title: 'AuditList | Управление аудитами',
+  },
+  {
+    path: 'audit-list/:tg_chat_id/public',
+    loadComponent: () =>
+      import('./pages/audit-list/public-view/audit-public-view').then(
+        (m) => m.AuditPublicViewComponent
+      ),
+    title: 'AuditList | Публичный мониторинг',
+  },
+
+  // 5. Инфраструктура подпроекта: AUDITOR-TODO
+  {
+    path: 'auditor-todo',
+    pathMatch: 'full',
+    redirectTo: 'auth/detect-user?from=/auditor-todo',
+  },
+  {
+    path: 'auditor-todo/:tg_chat_id',
+    loadComponent: () =>
+      import('./pages/auditor-todo/todo-view/auditor-todo-view').then(
+        (m) => m.AuditorTodoViewComponent
+      ),
+    canActivate: [authGuard],
+    title: 'AuditorTodo | Задачи аудитора',
+  },
+
   // Фолбек: если роут не найден, перенаправляем в корень приватной панели
   {
     path: '**',

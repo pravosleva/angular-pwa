@@ -1,0 +1,342 @@
+<!-- 1. Внешний контейнер: добавляем нижний отступ pb-20 md:pb-8 -->
+<div
+  style="padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));"
+  class="min-h-screen bg-neutral-950 font-sans text-neutral-100 px-0 pt-4 md:px-8 md:pt-8 md:pb-28">
+  <div class="max-w-2xl mx-auto space-y-5 md:space-y-6">
+
+    <!-- Верхняя навигация -->
+    <div class="flex items-center justify-between gap-2 px-4 md:px-0">
+      <a routerLink="/"
+        class="text-xs font-mono text-neutral-400 hover:text-amber-400 transition-colors">
+        ← На главную
+      </a>
+
+      <div class="flex items-center gap-3">
+        <a [routerLink]="['/audit-list', tg_chat_id()]"
+          class="text-xs font-mono text-neutral-400 hover:text-emerald-400 transition-colors">
+          AuditList →
+        </a>
+
+        <div class="flex items-center gap-1.5 bg-neutral-900 border border-neutral-800 px-2.5 py-1 rounded-full">
+          <span class="w-2 h-2 rounded-full"
+            [ngClass]="todoService.isConnected() ? 'bg-amber-500 animate-pulse' : 'bg-red-500'">
+          </span>
+          <span class="text-[10px] font-mono text-neutral-300">
+            {{ todoService.isConnected() ? 'Online' : 'Offline' }} · #{{ tg_chat_id() }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Шапка раздела + кнопка создания -->
+    <div class="bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl p-4 md:p-6 shadow-xl flex items-center justify-between gap-4">
+      <div>
+        <div class="text-[9px] font-mono bg-amber-950/50 border border-amber-800/50 text-amber-400 px-2 py-0.5 rounded-md inline-block uppercase tracking-wider font-bold mb-1">
+          ⚡ Рабочий контур аудитора
+        </div>
+        <h2 class="text-lg md:text-xl font-bold tracking-tight text-neutral-100">
+          AuditorTodo
+          @if (todoService.meta(); as m) {
+          <span class="text-xs font-mono font-normal text-neutral-400 ml-1">
+            ({{ m.pagination.total }})
+          </span>
+          }
+        </h2>
+      </div>
+
+      <button (click)="openCreateModal()" [disabled]="!todoService.isConnected()"
+        class="px-3.5 py-2 bg-amber-600 hover:bg-amber-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-bold rounded-xl text-xs uppercase font-mono tracking-wider transition-all active:scale-95 shrink-0 text-white">
+        + Задача
+      </button>
+    </div>
+
+    <!-- Ошибка сокета -->
+    @if (todoService.errorMessage(); as err) {
+    <div class="p-3 bg-red-950/40 border-y md:border border-red-900/50 rounded-none md:rounded-xl text-xs text-red-400 font-mono flex justify-between items-center px-4">
+      <span>⚠️ {{ err }}</span>
+      <button (click)="todoService.errorMessage.set(null)" class="text-red-400 font-bold ml-2">✕</button>
+    </div>
+    }
+
+    <!-- Панель фильтров -->
+    <div class="bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl p-3.5 md:p-4 space-y-3">
+      <!-- Поиск по тексту задач -->
+      <div class="relative">
+        <input type="text"
+          [value]="searchQuery()"
+          (input)="searchQuery.set($any($event.target).value)"
+          placeholder="Поиск по задачам, описанию или #тегу..."
+          class="w-full bg-neutral-950 border border-neutral-800 focus:border-amber-500 rounded-xl pl-8 pr-8 py-2 text-xs font-mono text-white placeholder:text-neutral-500 focus:outline-none transition-colors" />
+        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-500 text-xs">🔍</span>
+        @if (searchQuery()) {
+        <button (click)="searchQuery.set('')"
+          class="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white text-xs font-mono">
+          ✕
+        </button>
+        }
+      </div>
+
+      <!-- Фильтр по неймспейсам: карусель с snap-mandatory на мобилках и сетка с переносом на десктопе -->
+      <div class="flex items-center gap-2 overflow-x-auto md:overflow-visible md:flex-wrap snap-x snap-mandatory md:snap-none scroll-smooth pb-1.5 md:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <button (click)="selectedNamespace.set(null)"
+          class="snap-start px-4 py-2.5 rounded-xl font-mono text-xs transition-all shrink-0 border active:scale-95 cursor-pointer"
+          [ngClass]="selectedNamespace() === null
+            ? 'bg-amber-950/50 border-amber-500/60 text-amber-300 font-bold shadow-sm'
+            : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-neutral-200 hover:border-neutral-700'">
+          Все категории
+        </button>
+
+        @for (ns of todoService.namespaces(); track ns) {
+        <button (click)="selectedNamespace.set(selectedNamespace() === ns ? null : ns)"
+          class="snap-start px-4 py-2.5 rounded-xl font-mono text-xs transition-all shrink-0 border active:scale-95 cursor-pointer"
+          [ngClass]="selectedNamespace() === ns
+            ? 'bg-amber-950/50 border-amber-500/60 text-amber-300 font-bold shadow-sm'
+            : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-neutral-200 hover:border-neutral-700'">
+          #{{ ns }}
+        </button>
+        }
+      </div>
+
+      <!-- Фильтр по статусу -->
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-neutral-800/80">
+        <select [ngModel]="selectedStatus()" (ngModelChange)="selectedStatus.set($event || null)"
+          class="bg-neutral-950 border border-neutral-800 px-2.5 py-1.5 rounded-lg text-xs font-mono text-neutral-300 focus:outline-none focus:border-amber-500">
+          <option value="">Все статусы</option>
+          @for (st of allStatuses; track st) {
+          <option [value]="st">{{ statusLabels[st] }}</option>
+          }
+        </select>
+
+        <label class="flex items-center gap-1.5 text-[11px] font-mono text-neutral-400 cursor-pointer select-none">
+          <input type="checkbox"
+            [ngModel]="hideDone()"
+            (ngModelChange)="hideDone.set($event)"
+            class="rounded border-neutral-700 bg-neutral-950 text-amber-500 focus:ring-amber-500" />
+          <span>Скрыть завершенные</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Лоадер или список задач -->
+    @if (!todoService.isInitialized() || todoService.isLoading()) {
+    <div class="p-6 bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl text-center text-sm font-mono text-amber-400 animate-pulse">
+      📡 Загрузка задач аудитора...
+    </div>
+    } @else {
+    <!-- Список задач (мягко приглушается во время смены страницы) -->
+    <div class="space-y-2.5 transition-opacity duration-200"
+      [class.opacity-50]="todoService.isPageLoading()"
+      [class.pointer-events-none]="todoService.isPageLoading()">
+      @for (todo of filteredTodos(); track todo.id) {
+      <div class="p-4 bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl shadow-md space-y-3 transition-all"
+        [class.opacity-60]="todo.status === ETodoStatus.IS_DONE">
+
+        <!-- Верхняя строка: бейдж категории + статус + кнопки -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-neutral-950 border border-neutral-800 text-neutral-400 truncate">
+              #{{ todo.namespace }}
+            </span>
+
+            <!-- Селектор статуса -->
+            <select [ngModel]="todo.status"
+              (ngModelChange)="changeStatus(todo, $event)"
+              class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border focus:outline-none cursor-pointer"
+              [ngClass]="getStatusBadgeClass(todo.status)">
+              @for (st of allStatuses; track st) {
+              <option [value]="st" class="bg-neutral-900 text-neutral-200">{{ statusLabels[st] }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="flex items-center gap-1 shrink-0">
+            <button (click)="openEditModal(todo)" title="Редактировать"
+              class="p-1.5 bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 text-neutral-400 hover:text-amber-400 rounded-lg text-xs font-mono">
+              ✏️
+            </button>
+            <button (click)="deleteTodo(todo)" title="Удалить"
+              class="p-1.5 bg-neutral-950 hover:bg-red-950/40 border border-neutral-800 text-neutral-500 hover:text-red-400 rounded-lg text-xs font-mono">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <!-- Текст задачи и описание -->
+        <div class="space-y-1">
+          <div class="text-sm font-bold leading-snug"
+            [ngClass]="todo.status === ETodoStatus.IS_DONE ? 'line-through text-neutral-500' : 'text-neutral-100'">
+            {{ todo.label }}
+          </div>
+          @if (todo.description || todo.descr) {
+          <p class="text-xs text-neutral-400 leading-relaxed whitespace-pre-wrap">
+            {{ todo.description || todo.descr }}
+          </p>
+          }
+        </div>
+
+        <!-- Нижняя строка: рейтинг приоритета + дата обновления -->
+        <div class="flex items-center justify-between pt-2 border-t border-neutral-800/60">
+          <div class="flex items-center gap-1" title="Приоритет задачи">
+            @for (star of [1, 2, 3, 4, 5]; track star) {
+            <button (click)="changePriority(todo, star)"
+              class="text-sm leading-none transition-transform active:scale-125"
+              [ngClass]="star <= todo.priority ? 'text-amber-400' : 'text-neutral-700 hover:text-neutral-500'">
+              ★
+            </button>
+            }
+          </div>
+
+          <span class="text-[10px] font-mono text-neutral-500">
+            {{ todo.updatedAt | date:'dd.MM.yyyy HH:mm' }}
+          </span>
+        </div>
+
+      </div>
+      } @empty {
+      <div class="p-8 bg-neutral-900 border-y md:border border-neutral-800 border-dashed rounded-none md:rounded-2xl text-center text-xs font-mono text-neutral-500">
+        Задач по выбранным фильтрам нет
+      </div>
+      }
+    </div>
+
+    <!-- Фиксированная пагинация -->
+    @if (todoService.meta(); as m) {
+      @if (m.pagination.pageCount > 1) {
+      <div class="fixed bottom-0 left-0 right-0 z-30 px-0 md:px-8 md:pb-4 pointer-events-none">
+        <div
+          style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));"
+          class="max-w-2xl mx-auto pointer-events-auto flex items-center justify-between bg-neutral-900/95 backdrop-blur-md border-t md:border border-neutral-800 rounded-none md:rounded-2xl px-4 pt-3 shadow-[0_-10px_25px_rgba(0,0,0,0.75)] font-mono text-xs">
+          <button (click)="goToPage(m.pagination.page - 1)"
+            [disabled]="m.pagination.page <= 1 || todoService.isPageLoading()"
+            class="px-3 py-1.5 bg-neutral-950 border border-neutral-800 disabled:opacity-30 rounded-xl hover:border-neutral-700 active:scale-95 transition-all">
+            ← Назад
+          </button>
+
+          <span class="text-neutral-400">
+            @if (todoService.isPageLoading()) {
+              <span class="text-amber-400 animate-pulse">📡 Загрузка...</span>
+            } @else {
+              Стр. <strong class="text-neutral-200">{{ m.pagination.page }}</strong> из {{ m.pagination.pageCount }}
+            }
+          </span>
+
+          <button (click)="goToPage(m.pagination.page + 1)"
+            [disabled]="m.pagination.page >= m.pagination.pageCount || todoService.isPageLoading()"
+            class="px-3 py-1.5 bg-neutral-950 border border-neutral-800 disabled:opacity-30 rounded-xl hover:border-neutral-700 active:scale-95 transition-all">
+            Вперед →
+          </button>
+        </div>
+      </div>
+      }
+    }
+  }
+  </div>
+</div>
+
+<!-- Модальное окно СОЗДАНИЯ задачи -->
+@if (isCreateModalOpen()) {
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in">
+  <div class="absolute inset-0 bg-neutral-950/80 backdrop-blur-sm" (click)="closeCreateModal()"></div>
+
+  <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 md:p-6 w-full max-w-md shadow-2xl relative z-10 space-y-4">
+    <div class="flex justify-between items-center border-b border-neutral-800 pb-3">
+      <h3 class="text-base font-bold text-neutral-100 font-mono uppercase">Новая задача</h3>
+      <button (click)="closeCreateModal()" class="text-neutral-500 hover:text-neutral-300 font-mono text-xs">✕</button>
+    </div>
+
+    <div class="space-y-4">
+      <div class="flex flex-col gap-1">
+        <label class="text-[10px] font-mono uppercase text-neutral-400">Категория (Namespace):</label>
+        <input type="text" list="todo-namespaces" [(ngModel)]="createNamespace"
+          placeholder="Выберите или введите новую..."
+          class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl text-sm focus:outline-none focus:border-amber-500 text-white font-mono" />
+        <datalist id="todo-namespaces">
+          @for (ns of todoService.namespaces(); track ns) {
+          <option [value]="ns"></option>
+          }
+        </datalist>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label class="text-[10px] font-mono uppercase text-neutral-400">Суть задачи:</label>
+        <input type="text" [(ngModel)]="createLabel" placeholder="Что нужно сделать..."
+          class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl text-sm focus:outline-none focus:border-amber-500 text-white" />
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label class="text-[10px] font-mono uppercase text-neutral-400">Приоритет (1–5):</label>
+        <div class="flex items-center gap-2 bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl">
+          @for (star of [1, 2, 3, 4, 5]; track star) {
+          <button type="button" (click)="createPriority = star"
+            class="text-lg leading-none transition-transform active:scale-125"
+            [ngClass]="star <= createPriority ? 'text-amber-400' : 'text-neutral-700'">
+            ★
+          </button>
+          }
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button (click)="closeCreateModal()"
+          class="p-3 border border-neutral-800 hover:bg-neutral-850 font-bold rounded-xl text-xs uppercase tracking-wider font-mono transition-colors">
+          Отмена
+        </button>
+        <button (click)="submitCreateTodo()" [disabled]="!createLabel.trim() || !createNamespace.trim()"
+          class="p-3 bg-amber-600 hover:bg-amber-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-bold rounded-xl text-xs uppercase tracking-wider font-mono transition-all text-white">
+          Добавить
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+}
+
+<!-- Модальное окно РЕДАКТИРОВАНИЯ задачи -->
+@if (editingTodo(); as todo) {
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4 animate-fade-in">
+  <div class="absolute inset-0 bg-neutral-950/80 backdrop-blur-sm" (click)="closeEditModal()"></div>
+
+  <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 md:p-6 w-full max-w-md shadow-2xl relative z-10 space-y-4">
+    <div class="flex justify-between items-center border-b border-neutral-800 pb-3">
+      <h3 class="text-base font-bold text-neutral-100 font-mono uppercase">Редактировать #{{ todo.id }}</h3>
+      <button (click)="closeEditModal()" class="text-neutral-500 hover:text-neutral-300 font-mono text-xs">✕</button>
+    </div>
+
+    <div class="space-y-4">
+      <div class="flex flex-col gap-1">
+        <label class="text-[10px] font-mono uppercase text-neutral-400">Категория:</label>
+        <input type="text" list="todo-namespaces-edit" [(ngModel)]="editNamespace"
+          class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl text-sm focus:outline-none focus:border-amber-500 text-white font-mono" />
+        <datalist id="todo-namespaces-edit">
+          @for (ns of todoService.namespaces(); track ns) {
+          <option [value]="ns"></option>
+          }
+        </datalist>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label class="text-[10px] font-mono uppercase text-neutral-400">Название:</label>
+        <input type="text" [(ngModel)]="editLabel"
+          class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl text-sm focus:outline-none focus:border-amber-500 text-white" />
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <label class="text-[10px] font-mono uppercase text-neutral-400">Описание / Заметка:</label>
+        <textarea rows="3" [(ngModel)]="editDescription"
+          class="bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl text-xs focus:outline-none focus:border-amber-500 text-white font-mono resize-none"></textarea>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button (click)="closeEditModal()"
+          class="p-3 border border-neutral-800 hover:bg-neutral-850 font-bold rounded-xl text-xs uppercase tracking-wider font-mono transition-colors">
+          Закрыть
+        </button>
+        <button (click)="submitEditTodo()" [disabled]="!editLabel.trim()"
+          class="p-3 bg-amber-600 hover:bg-amber-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-bold rounded-xl text-xs uppercase tracking-wider font-mono transition-all text-white">
+          Сохранить
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+}

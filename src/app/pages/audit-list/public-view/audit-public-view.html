@@ -1,0 +1,325 @@
+<div class="min-h-screen bg-neutral-950 font-sans text-neutral-100 px-0 py-4 md:p-8">
+  <div class="max-w-4xl mx-auto space-y-5 md:space-y-6">
+
+    <!-- Верхняя навигация -->
+    <div class="flex items-center justify-between gap-2 px-4 md:px-0">
+      <a routerLink="/"
+        class="text-xs font-mono text-neutral-400 hover:text-emerald-400 transition-colors">
+        ← Hub
+      </a>
+
+      <div class="flex items-center gap-2">
+        <!-- Кнопка копирования прямой ссылки (на комнату или конкретный аудит) -->
+        <button (click)="copyShareLink()"
+          class="px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 rounded-full text-[10px] font-mono text-neutral-300 transition-all active:scale-95">
+          {{ isLinkCopied() ? '✓ Скопировано' : '🔗 Ссылка' }}
+        </button>
+
+        <!-- Переход в режим редактирования (сработает authGuard, если нет сессии — предложит PIN) -->
+        <a [routerLink]="['/audit-list', tg_chat_id()]"
+          class="px-2.5 py-1 bg-emerald-950/40 hover:bg-emerald-950/70 border border-emerald-800/50 rounded-full text-[10px] font-mono text-emerald-400 transition-colors">
+          🛡️ Редактировать
+        </a>
+
+        <!-- Статус сокета -->
+        <div class="flex items-center gap-1.5 bg-neutral-900 border border-neutral-800 px-2.5 py-1 rounded-full">
+          <span class="w-2 h-2 rounded-full"
+            [ngClass]="socketService.isConnected() ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'">
+          </span>
+          <span class="text-[10px] font-mono text-neutral-300 hidden sm:inline">
+            #{{ tg_chat_id() }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Шапка раздела со звездой избранного СТРАНИЦЫ -->
+    <div class="bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl p-4 md:p-6 shadow-xl flex items-center justify-between gap-4">
+      <div class="min-w-0">
+        <div class="text-[9px] font-mono bg-emerald-950/50 border border-emerald-800/50 text-emerald-400 px-2 py-0.5 rounded-md inline-block uppercase tracking-wider font-bold mb-1">
+          📋 Публичный мониторинг (Readonly)
+        </div>
+        <h2 class="text-lg md:text-xl font-bold tracking-tight text-neutral-100 truncate">
+          AuditList
+          <span class="text-xs font-mono font-normal text-neutral-400 ml-1">
+            (#{{ tg_chat_id() }})
+          </span>
+        </h2>
+      </div>
+
+      <div class="flex items-center gap-3 md:gap-4 shrink-0">
+        <div class="text-right font-mono">
+          <div class="text-[10px] md:text-xs text-neutral-400">Завершено</div>
+          <div class="text-sm md:text-lg font-bold text-emerald-400">
+            {{ socketService.completedAuditsCount() }} / {{ socketService.audits().length }}
+          </div>
+        </div>
+
+        <!-- Кнопка-звезда добавления СТРАНИЦЫ в избранное -->
+        <button (click)="toggleRoomBookmark()"
+          [title]="isCurrentRoomBookmarked() ? 'Убрать страницу из избранного' : 'Сохранить страницу в избранное'"
+          class="w-10 h-10 rounded-xl border transition-all flex items-center justify-center text-base active:scale-90 shrink-0 cursor-pointer"
+          [ngClass]="isCurrentRoomBookmarked()
+            ? 'bg-amber-950/50 border-amber-500/60 text-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.2)]'
+            : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-amber-300 hover:border-neutral-700'">
+          ★
+        </button>
+      </div>
+    </div>
+
+    <!-- УРОВЕНЬ 1: Лента избранных страниц (пользователей) -->
+    @if (roomBookmarks().length > 0) {
+    <div class="space-y-1.5">
+      <div class="text-[10px] font-mono uppercase text-neutral-400 px-4 md:px-1">
+        ★ Избранные страницы:
+      </div>
+
+      <div class="flex gap-2 overflow-x-auto px-4 md:px-0 pb-1 custom-scrollbar">
+        @for (bm of roomBookmarks(); track bm.tg_chat_id) {
+        <div [routerLink]="['/audit-list', bm.tg_chat_id, 'public']"
+          class="flex items-center gap-2 px-3 py-1.5 border rounded-xl font-mono text-xs cursor-pointer select-none transition-all active:scale-95 whitespace-nowrap shrink-0"
+          [ngClass]="bm.tg_chat_id === tg_chat_id()
+            ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-300 font-bold'
+            : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:border-neutral-700 hover:text-neutral-200'">
+
+          <div class="flex flex-col text-left leading-tight">
+            <span class="text-[10px] opacity-80 font-sans truncate max-w-[130px]">{{ bm.label }}</span>
+            <span>#{{ bm.tg_chat_id }}</span>
+          </div>
+
+          <button (click)="removeRoomBookmark(bm.tg_chat_id, $event)" title="Удалить"
+            class="w-5 h-5 rounded-md hover:bg-red-950/50 text-neutral-500 hover:text-red-400 flex items-center justify-center text-[10px] ml-1 bg-neutral-950/60 border border-neutral-800">
+            ✕
+          </button>
+        </div>
+        }
+      </div>
+    </div>
+    }
+
+    <!-- УРОВЕНЬ 2: Лента избранных конкретных аудитов -->
+    @if (itemBookmarks().length > 0) {
+    <div class="space-y-1.5">
+      <div class="text-[10px] font-mono uppercase text-amber-400/80 px-4 md:px-1">
+        📌 Закреплённые аудиты:
+      </div>
+
+      <div class="flex gap-2 overflow-x-auto px-4 md:px-0 pb-1 custom-scrollbar">
+        @for (bm of itemBookmarks(); track bm.tg_chat_id + '_' + bm.auditId) {
+        <div [routerLink]="['/audit-list', bm.tg_chat_id, 'public']"
+          [queryParams]="{ audit: bm.auditId }"
+          class="flex items-center gap-2 px-3 py-1.5 border rounded-xl font-mono text-xs cursor-pointer select-none transition-all active:scale-95 whitespace-nowrap shrink-0"
+          [ngClass]="bm.tg_chat_id === tg_chat_id() && bm.auditId === selectedAuditId()
+            ? 'bg-amber-950/40 border-amber-500/60 text-amber-300 font-bold'
+            : 'bg-neutral-900 border-neutral-800 text-neutral-300 hover:border-neutral-700'">
+
+          <div class="flex flex-col text-left leading-tight">
+            <span class="text-[11px] font-sans font-bold truncate max-w-[150px]">{{ bm.auditName }}</span>
+            <span class="text-[9px] text-neutral-500">#{{ bm.tg_chat_id }}</span>
+          </div>
+
+          <button (click)="removeItemBookmark(bm, $event)" title="Открепить"
+            class="w-5 h-5 rounded-md hover:bg-red-950/50 text-neutral-500 hover:text-red-400 flex items-center justify-center text-[10px] ml-1 bg-neutral-950/60 border border-neutral-800">
+            ✕
+          </button>
+        </div>
+        }
+      </div>
+    </div>
+    }
+
+    <!-- Ошибка сокета -->
+    @if (socketService.errorMessage(); as err) {
+    <div class="p-3 bg-red-950/40 border-y md:border border-red-900/50 rounded-none md:rounded-xl text-xs text-red-400 font-mono flex justify-between items-center px-4">
+      <span>⚠️ {{ err }}</span>
+      <button (click)="socketService.errorMessage.set(null)" class="text-red-400 font-bold ml-2">✕</button>
+    </div>
+    }
+
+    <!-- Лоадер -->
+    @if (!socketService.isInitialized() || socketService.isLoading()) {
+      <div class="p-6 bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl text-center text-sm font-mono text-emerald-400 animate-pulse">
+        📡 Подключение к комнате #{{ tg_chat_id() }}...
+      </div>
+    } @else {
+      <div class="grid grid-cols-1 md:grid-cols-[320px_1fr] gap-5 items-start">
+
+        <!-- Левая колонка: Список аудитов (избранные сверху) -->
+        <div class="space-y-2.5" [class.hidden]="selectedAudit()" [class.md:block]="selectedAudit()">
+          <!-- Строка поиска -->
+          <div class="px-4 md:px-0">
+            <div class="relative">
+              <input type="text"
+                [value]="searchQuery()"
+                (input)="searchQuery.set($any($event.target).value)"
+                placeholder="Поиск по аудитам и задачам..."
+                class="w-full bg-neutral-900 border border-neutral-800 focus:border-emerald-500 rounded-xl pl-8 pr-8 py-2 text-xs font-mono text-white placeholder:text-neutral-500 focus:outline-none transition-colors" />
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-500 text-xs">🔍</span>
+              @if (searchQuery()) {
+              <button (click)="searchQuery.set('')"
+                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-white text-xs font-mono">
+                ✕
+              </button>
+              }
+            </div>
+          </div>
+
+          <div class="px-4 md:px-1 text-[10px] font-mono uppercase text-neutral-400 tracking-wider">
+            Список аудитов ({{ sortedAudits().length }})
+          </div>
+
+          @for (audit of sortedAudits(); track audit.id) {
+            @let progress = socketService.getAuditProgress(audit);
+            @let isSelected = selectedAuditId() === audit.id;
+            @let isFav = isAuditBookmarked(audit.id);
+
+            <div (click)="selectAudit(audit.id)"
+              class="p-4 bg-neutral-900 border-y md:border rounded-none md:rounded-2xl cursor-pointer transition-all active:scale-[0.99] space-y-3"
+              [ngClass]="isSelected
+                ? 'border-emerald-500/60 bg-neutral-900/90 ring-1 ring-emerald-500/20'
+                : 'border-neutral-800 hover:border-neutral-700'">
+
+              <div class="flex justify-between items-start gap-2">
+                <div class="min-w-0 flex-1">
+                  <h3 class="text-sm font-bold text-neutral-100 truncate">{{ audit.name }}</h3>
+                  @if (audit.description) {
+                  <p class="text-xs text-neutral-400 line-clamp-2 mt-0.5">{{ audit.description }}</p>
+                  }
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-lg bg-neutral-950 border border-neutral-800"
+                    [ngClass]="progress === 100 ? 'text-emerald-400' : 'text-neutral-300'">
+                    {{ progress }}%
+                  </span>
+
+                  <!-- Звезда закрепления КОНКРЕТНОГО аудита -->
+                  <button (click)="toggleAuditBookmark(audit, $event)"
+                    [title]="isFav ? 'Убрать аудит из избранного' : 'Закрепить аудит'"
+                    class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-all active:scale-90"
+                    [ngClass]="isFav
+                      ? 'bg-amber-950/50 border-amber-500/50 text-amber-400'
+                      : 'bg-neutral-950 border-neutral-800 text-neutral-500 hover:text-amber-300'">
+                    ★
+                  </button>
+                </div>
+              </div>
+
+              <div class="w-full h-1.5 bg-neutral-950 rounded-full overflow-hidden border border-neutral-800">
+                <div class="h-full transition-all duration-300 rounded-full"
+                  [style.width.%]="progress"
+                  [ngClass]="progress === 100 ? 'bg-emerald-500' : 'bg-blue-500'">
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between text-[10px] font-mono text-neutral-500">
+                <span>Задач: {{ audit.jobs.length }}</span>
+                <span class="text-neutral-400">Открыть →</span>
+              </div>
+            </div>
+          } @empty {
+            <div class="p-8 bg-neutral-900 border-y md:border border-neutral-800 border-dashed rounded-none md:rounded-2xl text-center text-xs font-mono text-neutral-500">
+              Список аудитов пуст
+            </div>
+          }
+        </div>
+
+                <!-- Правая колонка: Детали выбранного аудита -->
+        @if (selectedAudit(); as audit) {
+        <div class="bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl p-4 md:p-6 shadow-xl space-y-4">
+
+          <div class="flex items-center justify-between border-b border-neutral-800 pb-3 gap-2">
+            <button (click)="selectAudit(null)"
+              class="md:hidden text-xs font-mono text-emerald-400 hover:text-emerald-300">
+              ← К списку аудитов
+            </button>
+
+            <div class="flex items-center gap-2 ml-auto">
+              <span class="text-[10px] font-mono text-neutral-500">
+                Обновлено: {{ audit.tsUpdate | date:'dd.MM.yyyy HH:mm' }}
+              </span>
+
+              <!-- Звезда закрепления аудита внутри детального просмотра -->
+              <button (click)="toggleAuditBookmark(audit)"
+                [title]="isAuditBookmarked(audit.id) ? 'Убрать аудит из избранного' : 'Закрепить аудит'"
+                class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-all active:scale-90"
+                [ngClass]="isAuditBookmarked(audit.id)
+                  ? 'bg-amber-950/50 border-amber-500/50 text-amber-400'
+                  : 'bg-neutral-950 border-neutral-800 text-neutral-500 hover:text-amber-300'">
+                ★
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="text-base md:text-lg font-bold text-neutral-100">{{ audit.name }}</h3>
+            @if (audit.description) {
+            <p class="text-xs text-neutral-400 mt-1">{{ audit.description }}</p>
+            }
+          </div>
+
+          @if (audit.comment) {
+          <div class="p-3 bg-neutral-950 border border-neutral-800 rounded-xl text-xs font-mono text-neutral-300 whitespace-pre-wrap">
+            💬 {{ audit.comment }}
+          </div>
+          }
+
+          <div class="space-y-2.5 pt-2">
+            <div class="text-[10px] font-mono uppercase text-neutral-400">
+              Чек-лист работ ({{ audit.jobs.length }})
+            </div>
+
+            @for (job of audit.jobs; track job.id) {
+            <div class="p-3.5 bg-neutral-950 border border-neutral-850 rounded-xl space-y-2.5">
+              <div class="flex items-start gap-2.5">
+                <span class="text-sm leading-none mt-0.5">
+                  @switch (job.status) {
+                    @case (EJobStatus.IS_DONE) { ✅ }
+                    @case (EJobStatus.IS_NOT_AVAILABLE) { ⛔ }
+                    @default { ⏳ }
+                  }
+                </span>
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold"
+                    [ngClass]="job.status === EJobStatus.IS_DONE ? 'text-neutral-400 line-through' : 'text-neutral-200'">
+                    {{ job.name }}
+                  </div>
+                  @if (job.description) {
+                  <div class="text-[11px] text-neutral-500 mt-0.5">{{ job.description }}</div>
+                  }
+                </div>
+              </div>
+
+              <!-- Подзадачи (Subjobs) -->
+              @if (job.subjobs && job.subjobs.length > 0) {
+              <div class="pl-4 sm:pl-6 space-y-2 border-l-2 border-neutral-800 ml-1.5 pt-1">
+                @for (sub of job.subjobs; track sub.id) {
+                <div class="flex items-start gap-2.5 text-xs sm:text-sm font-mono py-0.5">
+                  <span class="text-base leading-none mt-0.5 shrink-0">
+                    {{ sub.status === ESubjobStatus.IS_DONE ? '☑' : '☐' }}
+                  </span>
+                  <span class="leading-snug"
+                    [ngClass]="sub.status === ESubjobStatus.IS_DONE ? 'text-neutral-500 line-through' : 'text-neutral-200'">
+                    {{ sub.name }}
+                  </span>
+                </div>
+                }
+              </div>
+              }
+            </div>
+            } @empty {
+            <p class="text-xs font-mono text-neutral-500 text-center py-4">В этом аудите пока нет задач</p>
+            }
+          </div>
+        </div>
+        } @else {
+        <div class="hidden md:flex flex-col items-center justify-center p-12 bg-neutral-900 border border-neutral-800 border-dashed rounded-2xl text-center text-neutral-500 font-mono text-xs">
+          ← Выберите аудит из списка слева для просмотра деталей
+        </div>
+        }
+
+      </div>
+    }
+
+  </div>
+</div>
