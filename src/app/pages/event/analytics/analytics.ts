@@ -3,6 +3,13 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { IEventTemplate, IEventLog } from '../interfaces';
 
+interface IChartPoint {
+  x: number;
+  y: number;
+  label: string;
+  periodStart: string;
+}
+
 interface ICycleStat {
   templateId: string;
   name: string;
@@ -10,6 +17,11 @@ interface ICycleStat {
   averageDays: number;
   minDays: number;
   maxDays: number;
+  chart: { // <--- Готовые координаты для SVG
+    points: IChartPoint[];
+    polylinePoints: string;
+    averageY: number;
+  };
   history: {
     periodStart: string;
     periodEnd: string;
@@ -38,18 +50,16 @@ export class AnalyticsComponent implements OnInit {
   /**
    * КРИТИЧЕСКИЙ РАСЧЕТ: Математический анализ цепочек дат для вычисления средних значений
    */
-  public readonly cycleStats = computed<ICycleStat[]>(() => {
+    public readonly cycleStats = computed<ICycleStat[]>(() => {
     const allTpls = this.templates().filter(t => t.hasCycleCounter);
     const allLogs = this.logs();
     const stats: ICycleStat[] = [];
 
     allTpls.forEach(tpl => {
-      // 1. Извлекаем и сортируем по дате все отметки этого шаблона
       const tplLogs = allLogs
         .filter(l => l.templateId === tpl.id)
         .sort((a, b) => a.dateStr.localeCompare(b.dateStr));
 
-      // Нам нужно минимум 2 даты, чтобы зафиксировать хотя бы один завершенный цикл
       if (tplLogs.length < 2) return;
 
       const history: ICycleStat['history'] = [];
@@ -57,9 +67,6 @@ export class AnalyticsComponent implements OnInit {
       let minDays = Infinity;
       let maxDays = -Infinity;
 
-      // 2. Ищем последовательные кластеры дат.
-      // Если отметки идут подряд (например, 1, 2, 3 ноября) — это ОДИН период (одна менструация).
-      // Цикл считается от старта первого периода до старта ВТОРОГО периода.
       const periodStarts: string[] = [];
 
       for (let i = 0; i < tplLogs.length; i++) {
@@ -68,12 +75,10 @@ export class AnalyticsComponent implements OnInit {
           continue;
         }
 
-        // Вычисляем разницу со вчерашней отметкой
         const prevTs = new Date(tplLogs[i - 1].dateStr).getTime();
         const currTs = new Date(tplLogs[i].dateStr).getTime();
         const diffDays = Math.round((currTs - prevTs) / (1000 * 60 * 60 * 24));
 
-        // Если разница больше 4 дней — считаем это началом нового полноценного цикла
         if (diffDays > 4) {
           periodStarts.push(tplLogs[i].dateStr);
         }
@@ -81,7 +86,6 @@ export class AnalyticsComponent implements OnInit {
 
       if (periodStarts.length < 2) return;
 
-      // 3. Считаем длительность между стартами периодов
       for (let j = 0; j < periodStarts.length - 1; j++) {
         const startTs = new Date(periodStarts[j]).getTime();
         const endTs = new Date(periodStarts[j + 1]).getTime();
@@ -98,14 +102,55 @@ export class AnalyticsComponent implements OnInit {
         if (duration > maxDays) maxDays = duration;
       }
 
+      const averageDays = Math.round(totalDays / history.length);
+
+      // --- АВТОМАТИЧЕСКОЕ МАСШТАБИРОВАНИЕ SVG (viewBox: 400 x 120) ---
+      const padX = 16; // Небольшой отступ по бокам, чтобы крайние подписи не обрезались
+      const usableWidth = 400 - padX * 2;
+      const topY = 24;    // Верхняя граница (с запасом под текст "XXд")
+      const bottomY = 106; // Нижняя граница
+      const usableHeight = bottomY - topY;
+
+      // Добавляем небольшой визуальный буфер сверху и снизу шкалы
+      const scaleMin = Math.max(0, minDays - 3);
+      const scaleMax = maxDays + 3;
+      const range = scaleMax - scaleMin || 1;
+
+      const getY = (val: number): number => {
+        if (minDays === maxDays) return (topY + bottomY) / 2; // Если все циклы одинаковые — рисуем строго по центру
+        const normalized = (val - scaleMin) / range;
+        return Math.round(bottomY - normalized * usableHeight);
+      };
+
+      const points: IChartPoint[] = history.map((item, idx) => {
+        const x = history.length === 1
+          ? 200
+          : Math.round(padX + idx * (usableWidth / (history.length - 1)));
+        return {
+          x,
+          y: getY(item.durationDays),
+          label: `${item.durationDays}д`,
+          periodStart: item.periodStart
+        };
+      });
+
+      const polylinePoints = points.length === 1
+        ? `${padX},${points[0].y} ${400 - padX},${points[0].y}`
+        : points.map(p => `${p.x},${p.y}`).join(' ');
+
       stats.push({
         templateId: tpl.id,
         name: tpl.name,
         color: tpl.color,
-        averageDays: Math.round(totalDays / history.length),
+        averageDays,
         minDays,
         maxDays,
-        history: history.reverse() // Свежие циклы выводим сверху
+        chart: {
+          points,
+          polylinePoints,
+          averageY: getY(averageDays)
+        },
+        history: [...history].reverse()
       });
     });
 

@@ -46,35 +46,32 @@
         </div>
       </div>
 
-      <!-- 📊 УМНЫЙ КАСТОМНЫЙ SVG-ГРАФИК СТАБИЛЬНОСТИ -->
+            <!-- 📊 УМНЫЙ КАСТОМНЫЙ SVG-ГРАФИК СТАБИЛЬНОСТИ -->
       <div class="space-y-2">
         <label class="text-[10px] font-mono uppercase text-neutral-400 block pl-0.5">Диаграмма колебаний циклов:</label>
         <div class="bg-neutral-950 p-3 md:p-4 border border-neutral-850 rounded-xl">
 
           <svg viewBox="0 0 400 120" class="w-full h-auto overflow-visible">
-            <!-- Сетка-ориентир на 28 дней (медиана) -->
-            <line x1="0" y1="60" x2="400" y2="60" stroke="#262626" stroke-dasharray="4" stroke-width="1" />
-            <text x="390" y="55" fill="#525252" font-size="8" font-family="monospace" text-anchor="end">Медиана</text>
+            <!-- Сетка-ориентир по среднему значению -->
+            <line x1="0" [attr.y1]="stat.chart.averageY" x2="400" [attr.y2]="stat.chart.averageY"
+              stroke="#262626" stroke-dasharray="4" stroke-width="1" />
+            <text x="396" [attr.y]="stat.chart.averageY - 5" fill="#525252" font-size="8" font-family="monospace"
+              text-anchor="end">
+              Среднее ({{ stat.averageDays }}д)
+            </text>
 
-            <!-- Отрисовка ломаной линии графиков -->
+            <!-- Отрисовка ломаной линии графика -->
             <polyline fill="none" [attr.stroke]="stat.color" stroke-width="3" stroke-linecap="round"
-              stroke-linejoin="round" [attr.points]="
-                  stat.history.length === 1
-                  ? '0,60 400,60'
-                  : (stat.history.map((c, idx) =>
-                      (idx * (400 / (stat.history.length - 1))) + ',' + (110 - (c.durationDays * 2))
-                    ).join(' '))
-                " />
+              stroke-linejoin="round" [attr.points]="stat.chart.polylinePoints" />
 
             <!-- Интерактивные точки-ноды поверх линии -->
-            @for (c of stat.history; track c.periodStart; let idx = $index) {
-            <circle [attr.cx]="stat.history.length === 1 ? 200 : idx * (400 / (stat.history.length - 1))"
-              [attr.cy]="110 - (c.durationDays * 2)" r="5" [attr.fill]="stat.color" stroke="#0a0a0a" stroke-width="2" />
+            @for (pt of stat.chart.points; track pt.periodStart) {
+            <circle [attr.cx]="pt.x" [attr.cy]="pt.y" r="5" [attr.fill]="stat.color" stroke="#0a0a0a"
+              stroke-width="2" />
             <!-- Текст с количеством дней над точкой -->
-            <text [attr.x]="stat.history.length === 1 ? 200 : idx * (400 / (stat.history.length - 1))"
-              [attr.y]="100 - (c.durationDays * 2)" fill="#d4d4d4" font-size="9" font-family="monospace"
+            <text [attr.x]="pt.x" [attr.y]="pt.y - 10" fill="#d4d4d4" font-size="9" font-family="monospace"
               font-weight="bold" text-anchor="middle">
-              {{ c.durationDays }}д
+              {{ pt.label }}
             </text>
             }
           </svg>
