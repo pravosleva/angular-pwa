@@ -8,9 +8,15 @@ interface ICalendarDay {
   dateStr: string;
   dayNumber: number;
   isCurrentMonth: boolean;
+  isToday?: boolean; // <--- НОВОЕ: флаг сегодняшнего дня
   logs: IEventLog[];
   templates: IEventTemplate[];
-  cycleCounters?: { color: string; dayNumber: number; name: string }[];
+  cycleCounters?: {
+    color: string;
+    dayNumber: number;
+    name: string;
+    isFuture?: boolean; // <--- НОВОЕ: флаг будущего/прогнозного дня
+  }[];
 }
 
 @Component({
@@ -26,6 +32,7 @@ export class ProjectViewComponent implements OnInit {
   // Сигналы хранилища данных
   public readonly templates = signal<IEventTemplate[]>([]);
   public readonly logs = signal<IEventLog[]>([]);
+  public readonly showFutureCounters = signal<boolean>(true);
 
   // Сигналы навигации по календарю
   public readonly currentYear = signal<number>(new Date().getFullYear());
@@ -60,11 +67,23 @@ export class ProjectViewComponent implements OnInit {
         localStorage.setItem(`event_logs_${this.project_id()}`, JSON.stringify(this.logs()));
       }
     }, { allowSignalWrites: true });
+
+    // <--- НОВОЕ: Автосохранение настройки будущих счетчиков
+    effect(() => {
+      if (this.project_id()) {
+        localStorage.setItem(`event_future_counters_${this.project_id()}`, JSON.stringify(this.showFutureCounters()));
+      }
+    });
   }
 
   ngOnInit(): void {
     this.templates.set(JSON.parse(localStorage.getItem(`event_tpls_${this.project_id()}`) || '[]'));
     this.logs.set(JSON.parse(localStorage.getItem(`event_logs_${this.project_id()}`) || '[]'));
+    // <--- НОВОЕ: Чтение настройки (если в хранилище пусто, оставляем true)
+    const savedFuture = localStorage.getItem(`event_future_counters_${this.project_id()}`);
+    if (savedFuture !== null) {
+      this.showFutureCounters.set(JSON.parse(savedFuture));
+    }
   }
 
   public createTemplate(): void {
@@ -111,6 +130,7 @@ export class ProjectViewComponent implements OnInit {
     const month = this.currentMonth();
     const allLogs = this.logs();
     const allTpls = this.templates();
+    const showFuture = this.showFutureCounters(); // <--- Подписываем computed на сигнал
 
     const todayStr = this.formatDate(new Date());
 
@@ -133,9 +153,10 @@ export class ProjectViewComponent implements OnInit {
         dateStr,
         dayNumber: i,
         isCurrentMonth: true,
+        isToday: dateStr === todayStr, // <--- Определяем сегодня
         logs: dayLogs,
         templates: dayTemplates,
-        cycleCounters: [] // Инициализируем пустой массив для счетчиков
+        cycleCounters: []
       });
     }
 
@@ -152,7 +173,7 @@ export class ProjectViewComponent implements OnInit {
       });
     }
 
-        // 2. Расчет счетчиков цикла «Вперед» для каждого активного шаблона
+    // 2. Расчет счетчиков цикла «Вперед» для каждого активного шаблона
     const cycleTemplates = allTpls.filter(t => t.hasCycleCounter);
 
     cycleTemplates.forEach(tpl => {
@@ -164,37 +185,29 @@ export class ProjectViewComponent implements OnInit {
 
       days.forEach(day => {
         if (!day.isCurrentMonth) return;
-        if (day.dateStr > todayStr) return;
+        // УБРАЛИ: if (day.dateStr > todayStr) return;
 
-        // Ищем самый свежий лог этого события до текущего дня включительно
+        // <--- НОВОЕ: Обрываем будущие дни, если настройка выключена
+        if (!showFuture && day.dateStr > todayStr) return;
+
         const pastLogs = tplLogs.filter(l => l.dateStr <= day.dateStr);
         if (pastLogs.length === 0) return;
 
         const latestLogBeforeDay = pastLogs[pastLogs.length - 1];
         const nextLog = tplLogs.find(l => l.dateStr > latestLogBeforeDay.dateStr);
 
-        // Проверяем базовые границы цикла
         if (day.dateStr >= latestLogBeforeDay.dateStr && (!nextLog || day.dateStr < nextLog.dateStr)) {
-
-          // 🚨 НОВАЯ ЛОГИКА ОБРЫВА СЧЕТЧИКА:
           if (tpl.breakOnColor) {
-            // Ищем, были ли в промежутке между стартом этого цикла (latestLogBeforeDay)
-            // и текущим днем (day) логи событий с блокирующим цветом
             const hasBlockingEventInInterval = allLogs.some(log => {
-              // Лог должен быть внутри текущего интервала трекинга
               const isInsideInterval = log.dateStr >= latestLogBeforeDay.dateStr && log.dateStr <= day.dateStr;
               if (!isInsideInterval) return false;
-
-              // Проверяем, совпадает ли цвет шаблона этого лога с блокирующим цветом
               const logTemplate = allTpls.find(t => t.id === log.templateId);
               return logTemplate?.color === tpl.breakOnColor;
             });
 
-            // Если блокирующее событие уже наступило — прерываем итерацию, не выводя счетчик
             if (hasBlockingEventInInterval) return;
           }
 
-          // Если блокировки нет или событие еще не произошло — считаем дни как обычно
           const startTs = new Date(latestLogBeforeDay.dateStr).getTime();
           const currentTs = new Date(day.dateStr).getTime();
           const diffDays = Math.round((currentTs - startTs) / (1000 * 60 * 60 * 24)) + 1;
@@ -202,7 +215,8 @@ export class ProjectViewComponent implements OnInit {
           day.cycleCounters?.push({
             color: tpl.color,
             dayNumber: diffDays,
-            name: tpl.name
+            name: tpl.name,
+            isFuture: day.dateStr > todayStr // <--- Помечаем будущие дни
           });
         }
       });
