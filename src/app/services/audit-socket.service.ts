@@ -228,11 +228,39 @@ export class AuditSocketService {
   }
 
   public addJob(auditId: string, name: string): void {
-    if (!this.socket || !this.currentRoom || !name.trim()) return;
+    const trimmed = name.trim();
+    if (!this.socket || !this.currentRoom || !trimmed) return;
+
+    const now = Date.now();
+    const tempJob: IJob = {
+      id: `temp_job_${now}`,
+      status: EJobStatus.IN_PROGRESS,
+      name: trimmed,
+      subjobs: [],
+      tsCreate: now,
+      tsUpdate: now,
+    };
+
+    // 1. Optimistic Update: мгновенно ставим новую задачу первой в списке
+    this.audits.update((prev) =>
+      prev.map((audit) => {
+        if (audit.id !== auditId) return audit;
+        return {
+          ...audit,
+          jobs: [tempJob, ...audit.jobs],
+          tsUpdate: now,
+        };
+      })
+    );
+
+    // 2. Запускаем плавную зелёную подсветку
+    this.markAsRecentlyAdded(auditId, trimmed);
+
+    // 3. Отправляем команду на сервер
     this.socket.emit(EAuditSocketIncoming.JOB_ADD, {
       room: this.currentRoom,
       auditId,
-      name: name.trim(),
+      name: trimmed,
       subjobs: [],
     });
   }
@@ -289,12 +317,49 @@ export class AuditSocketService {
   }
 
   public addSubjob(auditId: string, jobId: string, name: string): void {
-    if (!this.socket || !this.currentRoom || !name.trim()) return;
+    const trimmed = name.trim();
+    if (!this.socket || !this.currentRoom || !trimmed) return;
+
+    const now = Date.now();
+
+    // 1. Optimistic Update: мгновенно ставим новую подзадачу первой внутри job.subjobs
+    this.audits.update((prev) =>
+      prev.map((audit) => {
+        if (audit.id !== auditId) return audit;
+        return {
+          ...audit,
+          jobs: audit.jobs.map((job) => {
+            if (job.id !== jobId) return job;
+            return {
+              ...job,
+              status: EJobStatus.IN_PROGRESS,
+              subjobs: [
+                {
+                  id: `temp_sub_${now}`,
+                  status: ESubjobStatus.IN_PROGRESS,
+                  name: trimmed,
+                  tsCreate: now,
+                  tsUpdate: now,
+                },
+                ...(job.subjobs || []),
+              ],
+              tsUpdate: now,
+            };
+          }),
+          tsUpdate: now,
+        };
+      })
+    );
+
+    // 2. Запускаем плавную зелёную подсветку
+    this.markAsRecentlyAdded(auditId, trimmed);
+
+    // 3. Отправляем команду на сервер
     this.socket.emit(EAuditSocketIncoming.SUBJOB_ADD, {
       room: this.currentRoom,
       auditId,
       jobId,
-      name: name.trim(),
+      name: trimmed,
     });
   }
 
@@ -385,6 +450,31 @@ export class AuditSocketService {
         this.extractErrorMessage(err, 'Ошибка синхронизации шаблона с сервером')
       );
     }
+  }
+
+  // Множество ключей недавно добавленных задач/подзадач для плавной зелёной подсветки
+  public readonly recentlyAddedKeys = signal<Set<string>>(new Set());
+
+  public isRecentlyAdded(auditId: string, name: string): boolean {
+    const key = `${auditId}::${name.trim().toLowerCase()}`;
+    return this.recentlyAddedKeys().has(key);
+  }
+
+  private markAsRecentlyAdded(auditId: string, name: string): void {
+    const key = `${auditId}::${name.trim().toLowerCase()}`;
+    this.recentlyAddedKeys.update((prev) => {
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
+
+    setTimeout(() => {
+      this.recentlyAddedKeys.update((prev) => {
+        const next = new Set(prev);
+        next.delete(key);
+        return next;
+      });
+    }, 2500);
   }
 
 }
