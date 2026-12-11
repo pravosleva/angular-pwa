@@ -1,33 +1,48 @@
-<div class="min-h-screen bg-neutral-950 font-sans text-neutral-100 p-4 md:p-8">
-  <div class="max-w-xl mx-auto space-y-6">
+<!-- 1. Внешний контейнер: убираем горизонтальный padding на мобилках (px-0 py-4 md:p-8) -->
+<div class="min-h-screen bg-neutral-950 font-sans text-neutral-100 px-0 py-4 md:p-8">
+  <div class="max-w-xl mx-auto space-y-5 md:space-y-6">
 
-    <!-- Навигация -->
-    <div class="flex items-center justify-between">
+    <!-- 2. Навигация: оставляем боковые отступы на мобилках, чтобы текст не прилипал к краю экрана -->
+    <div class="flex items-center justify-between px-4 md:px-0">
       <a [routerLink]="['/event', tg_chat_id()]"
         class="text-xs font-mono text-neutral-400 hover:text-purple-400 transition-colors">← К проектам</a>
       <span class="text-xs font-mono text-neutral-500">ID: #{{ tg_chat_id() }}</span>
     </div>
 
-    <!-- Пульт Календаря -->
-    <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-4 md:p-6 shadow-xl space-y-4">
+    <!-- 3. Пульт Календаря: убираем скругления и боковые рамки на мобилках, уменьшаем внутренние отступы -->
+    <div class="bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl px-2 py-4 md:p-6 shadow-xl space-y-4">
 
       <!-- Панель управления месяцем -->
-      <div class="flex items-center justify-between border-b border-neutral-800 pb-4">
-        <button (click)="prevMonth()"
-          class="p-2 bg-neutral-950 border border-neutral-800 hover:border-neutral-700 rounded-xl font-mono text-sm">◀</button>
-        <h3 class="text-base font-bold capitalize font-mono text-purple-400">{{ monthName() }}</h3>
-        <!-- 🚨 Кнопка возврата к текущему месяцу (показывается только если ушли с него) -->
-        @if (!isCurrentMonthView()) {
-        <button (click)="goToToday()"
-          class="text-[10px] font-mono text-neutral-400 hover:text-purple-300 bg-neutral-950 border border-neutral-800 hover:border-purple-900/60 px-2 py-0.5 rounded-full transition-colors">
-          ↺ Сегодня
+      <div class="grid grid-cols-[auto_1fr_auto] items-center gap-2 border-b border-neutral-800 pb-4 px-1 md:px-0">
+        <!-- Левая колонка: Назад -->
+        <button (click)="prevMonth()" title="Предыдущий месяц"
+          class="p-2 bg-neutral-950 border border-neutral-800 hover:border-neutral-700 rounded-xl font-mono text-sm active:scale-95 transition-transform">
+          ◀
         </button>
-        }
-        <button (click)="nextMonth()"
-          class="p-2 bg-neutral-950 border border-neutral-800 hover:border-neutral-700 rounded-xl font-mono text-sm">▶</button>
+
+        <!-- Центральная колонка: Месяц (занимает всё доступное место по центру) -->
+        <h3 class="text-sm sm:text-base font-bold capitalize font-mono text-purple-400 text-center truncate">
+          {{ monthName() }}
+        </h3>
+
+        <!-- Правая колонка: Кнопка "Сегодня" + Вперед -->
+        <div class="flex items-center justify-end gap-1.5">
+          @if (!isCurrentMonthView()) {
+          <button (click)="goToToday()" title="Вернуться на сегодня"
+            class="px-2 sm:px-2.5 py-2 bg-purple-950/30 hover:bg-purple-950/60 border border-purple-900/50 text-purple-300 rounded-xl font-mono text-xs sm:text-sm leading-none transition-all active:scale-95 flex items-center gap-1">
+            <span>↺</span>
+            <span class="hidden sm:inline text-xs">Сегодня</span>
+          </button>
+          }
+
+          <button (click)="nextMonth()" title="Следующий месяц"
+            class="p-2 bg-neutral-950 border border-neutral-800 hover:border-neutral-700 rounded-xl font-mono text-sm active:scale-95 transition-transform">
+            ▶
+          </button>
+        </div>
       </div>
 
-      <!-- 🚨 КРУПНАЯ ИНТЕРАКТИВНАЯ КНОПКА АНАЛИТИКИ -->
+      <!-- Кнопка аналитики -->
       <button [routerLink]="['/event', tg_chat_id(), project_id(), 'analytics']"
         class="w-full p-3 bg-neutral-950 hover:bg-neutral-850 border border-neutral-800 hover:border-purple-900/60 rounded-xl flex items-center justify-between transition-all group active:scale-[0.99]">
         <div class="flex items-center gap-3">
@@ -45,8 +60,8 @@
           class="text-xs font-mono text-neutral-600 group-hover:text-purple-400 transition-colors font-bold pr-1">→</span>
       </button>
 
-      <!-- Сетка дней недели -->
-      <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-neutral-500 font-mono">
+      <!-- Сетка дней недели (чуть уменьшаем gap на мобилках) -->
+      <div class="grid grid-cols-7 gap-1 md:gap-1.5 text-center text-xs font-bold text-neutral-500 font-mono">
         <div>Пн</div>
         <div>Вт</div>
         <div>Ср</div>
@@ -56,65 +71,76 @@
         <div>Вс</div>
       </div>
 
-            <!-- КАСТОМНАЯ СЕТКА КАЛЕНДАРЯ CSS GRID -->
-      <div class="grid grid-cols-7 gap-1.5">
-        @for (day of calendarWeeks(); track day.dateStr) {
-        <div [routerLink]="day.isCurrentMonth ? ['/event', tg_chat_id(), project_id(), 'day', day.dateStr] : null"
-          [ngClass]="{
-            'bg-neutral-950 border-neutral-900 opacity-20 pointer-events-none': !day.isCurrentMonth,
-            'bg-neutral-900 border-neutral-800 hover:border-neutral-750 cursor-pointer': day.isCurrentMonth && day.templates.length === 0,
-            'ring-2 ring-purple-500 ring-offset-1 ring-offset-neutral-950': day.isToday
-          }"
-          [style.border-color]="!day.isToday && day.templates.length === 1 ? day.templates[0].color + '80' : null"
-          [style.background]="day.templates.length === 1
-            ? 'linear-gradient(135deg, #171717 70%, ' + day.templates[0].color + '25 100%)'
-            : (day.templates.length > 1
-                ? 'linear-gradient(135deg, #171717 50%, ' + day.templates[0].color + '20 80%, ' + day.templates[1].color + '20 100%)'
-                : null)"
-          class="border rounded-2xl p-2 min-h-[76px] flex flex-col justify-between relative transition-all active:scale-95 shadow-md">
+      <!-- СЕТКА КАЛЕНДАРЯ (уменьшаем gap-1 на мобилках и внутренний padding ячеек p-1.5) -->
+      <div
+        (touchstart)="onTouchStart($event)"
+        (touchend)="onTouchEnd($event)"
+        class="overflow-hidden touch-pan-y select-none">
 
-          <!-- Верхняя строка: Число и Счетчики -->
-          <div class="flex items-start justify-between w-full gap-1">
-            <!-- Число дня: для сегодня делаем акцентный бейдж -->
-            <span class="text-xs font-mono font-bold flex items-center justify-center"
-              [ngClass]="{
-                'bg-purple-600 text-white w-5 h-5 rounded-full -ml-0.5 -mt-0.5 shadow-sm': day.isToday
-              }"
-              [style.color]="day.isToday ? '#ffffff' : (day.templates.length === 1 ? day.templates[0].color : (day.cycleCounters && day.cycleCounters.length > 0 ? '#c084fc' : '#a3a3a3'))">
-              {{ day.dayNumber }}
-            </span>
+        @for (key of [monthKey()]; track key) {
+        <div
+          [ngClass]="slideDirection() === 'left' ? 'animate-slide-left' : 'animate-slide-right'"
+          class="grid grid-cols-7 gap-1 md:gap-1.5">
 
-            <!-- Стек счетчиков циклов -->
-            @if (day.cycleCounters && day.cycleCounters.length > 0) {
-            <div class="flex flex-col gap-0.5 items-end max-w-[65%]">
-              @for (counter of day.cycleCounters; track counter.name) {
-              <span
-                [style.color]="counter.isFuture ? '#737373' : counter.color"
-                [style.borderColor]="counter.isFuture ? '#262626' : counter.color + '40'"
-                [class.opacity-60]="counter.isFuture"
-                class="text-[8px] font-mono font-black px-1 rounded bg-neutral-950 border leading-none py-0.5 shadow-sm transition-opacity">
-                {{ counter.dayNumber }}
+          @for (day of calendarWeeks(); track day.dateStr) {
+          <div [routerLink]="day.isCurrentMonth ? ['/event', tg_chat_id(), project_id(), 'day', day.dateStr] : null"
+            [ngClass]="{
+              'bg-neutral-950 border-neutral-900 opacity-20 pointer-events-none': !day.isCurrentMonth,
+              'bg-neutral-900 border-neutral-800 hover:border-neutral-750 cursor-pointer': day.isCurrentMonth && day.templates.length === 0,
+              'ring-2 ring-purple-500 ring-offset-1 ring-offset-neutral-950': day.isToday
+            }"
+            [style.border-color]="!day.isToday && day.templates.length === 1 ? day.templates[0].color + '80' : null"
+            [style.background]="day.templates.length === 1
+              ? 'linear-gradient(135deg, #171717 70%, ' + day.templates[0].color + '25 100%)'
+              : (day.templates.length > 1
+                  ? 'linear-gradient(135deg, #171717 50%, ' + day.templates[0].color + '20 80%, ' + day.templates[1].color + '20 100%)'
+                  : null)"
+            class="border rounded-2xl p-2 min-h-[76px] flex flex-col justify-between relative transition-all active:scale-95 shadow-md">
+
+            <!-- Верхняя строка: Число и Счетчики -->
+            <div class="flex items-start justify-between w-full gap-1">
+              <!-- Число дня: для сегодня делаем акцентный бейдж -->
+              <span class="text-xs font-mono font-bold flex items-center justify-center"
+                [ngClass]="{
+                  'bg-purple-600 text-white w-5 h-5 rounded-full -ml-0.5 -mt-0.5 shadow-sm': day.isToday
+                }"
+                [style.color]="day.isToday ? '#ffffff' : (day.templates.length === 1 ? day.templates[0].color : (day.cycleCounters && day.cycleCounters.length > 0 ? '#c084fc' : '#a3a3a3'))">
+                {{ day.dayNumber }}
               </span>
+
+              <!-- Стек счетчиков циклов -->
+              @if (day.cycleCounters && day.cycleCounters.length > 0) {
+              <div class="flex flex-col gap-0.5 items-end max-w-[65%]">
+                @for (counter of day.cycleCounters; track counter.name) {
+                <span
+                  [style.color]="counter.isFuture ? '#737373' : counter.color"
+                  [style.borderColor]="counter.isFuture ? '#262626' : counter.color + '40'"
+                  [class.opacity-60]="counter.isFuture"
+                  class="text-[8px] font-mono font-black px-1 rounded bg-neutral-950 border leading-none py-0.5 shadow-sm transition-opacity">
+                  {{ counter.dayNumber }}
+                </span>
+                }
+              </div>
               }
             </div>
-            }
-          </div>
 
-          <!-- Нижняя строка: Пилюли событий -->
-          <div class="flex gap-1 mt-2 w-full overflow-hidden">
-            @for (tpl of day.templates; track tpl.id) {
-            <div [style.backgroundColor]="tpl.color" class="h-1.5 flex-1 rounded-full shadow-sm ring-1 ring-black/30">
+            <!-- Нижняя строка: Пилюли событий -->
+            <div class="flex gap-1 mt-2 w-full overflow-hidden">
+              @for (tpl of day.templates; track tpl.id) {
+              <div [style.backgroundColor]="tpl.color" class="h-1.5 flex-1 rounded-full shadow-sm ring-1 ring-black/30">
+              </div>
+              }
             </div>
-            }
           </div>
+          }
         </div>
         }
       </div>
 
     </div>
 
-    <!-- Настройка новых типов событий -->
-    <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-6 shadow-xl space-y-4">
+    <!-- 4. Конструктор Событий: тоже делаем на всю ширину на мобилках или оставляем с отступами -->
+    <div class="bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl p-4 md:p-6 shadow-xl space-y-4">
       <h3 class="text-sm font-bold tracking-tight text-neutral-200 font-mono uppercase">Конструктор Событий</h3>
 
       <!-- 🚨 НОВЫЙ БЛОК: Список существующих шаблонов с возможностью удаления -->
@@ -191,8 +217,8 @@
         </button>
       </div>
 
-      <!-- 🚨 НОВЫЙ БЛОК: Переключатель прогноза счетчиков -->
-      <div class="pt-3 border-t border-neutral-800/80 flex items-center justify-between">
+      <!-- Переключатель прогноза счетчиков -->
+      <div class="pt-3 border-t border-neutral-800/80 flex items-center justify-between px-1 md:px-0">
         <label class="flex items-center justify-between w-full cursor-pointer select-none group">
           <div class="flex flex-col">
             <span class="text-xs font-mono text-neutral-300 group-hover:text-white transition-colors">

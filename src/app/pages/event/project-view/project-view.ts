@@ -23,7 +23,8 @@ interface ICalendarDay {
   selector: 'app-event-project-view',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink],
-  templateUrl: './project-view.html'
+  templateUrl: './project-view.html',
+  styleUrl: './project-view.css',
 })
 export class ProjectViewComponent implements OnInit {
   public readonly tg_chat_id = input.required<string>();
@@ -110,6 +111,7 @@ export class ProjectViewComponent implements OnInit {
 
   // Навигация по месяцам
   public prevMonth(): void {
+    this.slideDirection.set('right'); // Контент выезжает слева направо
     if (this.currentMonth() === 0) {
       this.currentMonth.set(11);
       this.currentYear.update(y => y - 1);
@@ -119,6 +121,7 @@ export class ProjectViewComponent implements OnInit {
   }
 
   public nextMonth(): void {
+    this.slideDirection.set('left'); // Контент выезжает справа налево
     if (this.currentMonth() === 11) {
       this.currentMonth.set(0);
       this.currentYear.update(y => y + 1);
@@ -129,6 +132,13 @@ export class ProjectViewComponent implements OnInit {
 
   public goToToday(): void {
     const now = new Date();
+    const targetTs = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    const currentTs = new Date(this.currentYear(), this.currentMonth(), 1).getTime();
+
+    if (targetTs === currentTs) return;
+
+    // Выбираем направление в зависимости от того, в прошлом мы или в будущем
+    this.slideDirection.set(targetTs > currentTs ? 'left' : 'right');
     this.currentYear.set(now.getFullYear());
     this.currentMonth.set(now.getMonth());
   }
@@ -262,5 +272,37 @@ export class ProjectViewComponent implements OnInit {
 
     console.log(`🧹 [Event Project]: Шаблон #${templateId} и его связи успешно удалены из рантайма.`);
   }
+
+  private touchStartX = 0;
+  private touchStartY = 0;
+
+  public onTouchStart(event: TouchEvent): void {
+    // Игнорируем мультитач (зум двумя пальцами)
+    if (event.touches.length !== 1) return;
+
+    this.touchStartX = event.touches[0].clientX;
+    this.touchStartY = event.touches[0].clientY;
+  }
+
+  public onTouchEnd(event: TouchEvent): void {
+    if (event.changedTouches.length !== 1) return;
+
+    const deltaX = event.changedTouches[0].clientX - this.touchStartX;
+    const deltaY = event.changedTouches[0].clientY - this.touchStartY;
+    const minSwipeDistance = 50; // Минимальная длина свайпа в пикселях
+
+    // Срабатываем, только если жест достаточно длинный и преимущественно горизонтальный
+    if (Math.abs(deltaX) > minSwipeDistance && Math.abs(deltaX) > Math.abs(deltaY)) {
+      if (deltaX < 0) {
+        this.nextMonth(); // Свайп влево -> следующий месяц
+      } else {
+        this.prevMonth(); // Свайп вправо -> предыдущий месяц
+      }
+    }
+  }
+
+  public readonly slideDirection = signal<'left' | 'right'>('left');
+
+  public readonly monthKey = computed(() => `${this.currentYear()}-${this.currentMonth()}`);
 
 }
