@@ -120,7 +120,23 @@ export class AuditorTodoSocketService {
     this.socket.on(ETodoSocketOutgoing.ITEM_ADDED, (data: { newTodo?: ITodo }) => {
       if (data?.newTodo) {
         const added = data.newTodo;
+        const alreadyExists = this.todos().some((t) => t.id === added.id);
+
         this.todos.update((prev) => [added, ...prev.filter((t) => t.id !== added.id)]);
+
+        if (!alreadyExists) {
+          this.meta.update((m) =>
+            m
+              ? {
+                  ...m,
+                  pagination: {
+                    ...m.pagination,
+                    total: m.pagination.total + 1,
+                  },
+                }
+              : null
+          );
+        }
       }
     });
 
@@ -135,7 +151,24 @@ export class AuditorTodoSocketService {
 
     this.socket.on(ETodoSocketOutgoing.ITEM_REMOVED, (data: { removedTodoId?: number }) => {
       if (typeof data?.removedTodoId === 'number') {
+        const existedLocally = this.todos().some((t) => t.id === data.removedTodoId);
         this.todos.update((prev) => prev.filter((t) => t.id !== data.removedTodoId));
+
+        if (existedLocally) {
+          this.meta.update((m) =>
+            m
+              ? {
+                  ...m,
+                  pagination: {
+                    ...m.pagination,
+                    total: Math.max(0, m.pagination.total - 1),
+                  },
+                }
+              : null
+          );
+        }
+
+        this.handleEmptyPageFallback(); // <--- Если страница опустела, уходим на page - 1
       }
     });
 
@@ -224,8 +257,24 @@ export class AuditorTodoSocketService {
   public removeTodo(todoId: number, namespace: string): void {
     if (!this.socket || !this.currentRoom) return;
 
-    // 1. Optimistic Update: мгновенно убираем карточку из списка
+    const existedLocally = this.todos().some((t) => t.id === todoId);
+
+    // 1. Optimistic Update: убираем карточку и уменьшаем общий счетчик total
     this.todos.update((prev) => prev.filter((t) => t.id !== todoId));
+
+    if (existedLocally) {
+      this.meta.update((m) =>
+        m
+          ? {
+              ...m,
+              pagination: {
+                ...m.pagination,
+                total: Math.max(0, m.pagination.total - 1),
+              },
+            }
+          : null
+      );
+    }
 
     // 2. Отправляем команду удаления на сервер
     this.socket.emit(ETodoSocketIncoming.REMOVE_TODO_ITEM, {
@@ -233,5 +282,20 @@ export class AuditorTodoSocketService {
       namespace,
       todoId,
     });
+
+    // 3. Если удалили последнюю запись на странице > 1, сразу подгружаем предыдущую
+    this.handleEmptyPageFallback();
   }
+
+  private handleEmptyPageFallback(): void {
+    const currentMeta = this.meta();
+    if (!currentMeta) return;
+
+    const currentPage = currentMeta.pagination.page;
+    // Если текущая страница > 1 и на ней не осталось ни одной задачи — запрашиваем предыдущую
+    if (this.todos().length === 0 && currentPage > 1) {
+      this.requestPage(currentPage - 1);
+    }
+  }
+
 }
