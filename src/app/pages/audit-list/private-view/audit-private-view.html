@@ -166,57 +166,67 @@
             }
           </div>
 
-          <!-- Правая колонка: Редактирование выбранного аудита -->
+          <!-- Правая колонка: Детали выбранного аудита -->
           @if (selectedAudit(); as audit) {
-          <div class="bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl p-4 md:p-6 shadow-xl space-y-5">
+          <div class="bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl p-4 md:p-6 shadow-xl space-y-4">
 
-            <!-- Верхняя панель деталей -->
-            <div class="flex items-center justify-between border-b border-neutral-800 pb-3 gap-2">
-              <button (click)="selectAudit(null)"
-                class="md:hidden text-xs font-mono text-emerald-400 hover:text-emerald-300">
-                ← К списку
-              </button>
+            <!-- Липкая шапка аудита на десктопе (название, описание и заметка) -->
+            <div class="md:sticky md:top-0 z-20 -mx-4 px-4 pt-1 pb-4 md:-mx-6 md:px-6 md:pt-4 md:-mt-4 bg-neutral-900/95 backdrop-blur-md border-b border-neutral-800 md:rounded-t-2xl space-y-3">
+              <!-- Верхняя панель деталей -->
+              <div class="flex items-center justify-between border-b border-neutral-800/80 pb-3 gap-2">
+                <button (click)="selectAudit(null)"
+                  class="md:hidden text-xs font-mono text-emerald-400 hover:text-emerald-300">
+                  ← К списку
+                </button>
 
-              <div class="flex items-center gap-1.5 ml-auto">
-                <button (click)="openEditModal(audit)" title="Редактировать заголовок"
-                  class="p-1.5 bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 text-neutral-400 hover:text-emerald-400 rounded-lg text-xs font-mono transition-colors">
-                  ✏️
-                </button>
-                <button (click)="deleteAudit(audit)" title="Удалить аудит"
-                  class="p-1.5 bg-neutral-950 hover:bg-red-950/40 border border-neutral-800 hover:border-red-900/50 text-neutral-400 hover:text-red-400 rounded-lg text-xs font-mono transition-colors">
-                  🗑️
-                </button>
+                <div class="flex items-center gap-1.5 ml-auto">
+                  <button (click)="toggleAuditBookmark(audit)"
+                    [title]="isAuditBookmarked(audit.id) ? 'Убрать из избранного' : 'В избранное'"
+                    class="w-8 h-8 rounded-xl border flex items-center justify-center text-xs transition-all active:scale-95"
+                    [ngClass]="isAuditBookmarked(audit.id)
+                      ? 'bg-amber-950/50 border-amber-500/50 text-amber-400'
+                      : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-amber-300'">
+                    ★
+                  </button>
+                  <button (click)="openEditModal(audit)" title="Редактировать аудит"
+                    class="w-8 h-8 bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 rounded-xl text-xs font-mono flex items-center justify-center transition-all active:scale-95">
+                    ✏️
+                  </button>
+                  <button (click)="deleteAudit(audit)" title="Удалить аудит"
+                    class="w-8 h-8 bg-neutral-950 hover:bg-red-950/40 border border-neutral-800 hover:border-red-900/50 rounded-xl text-xs font-mono flex items-center justify-center transition-all active:scale-95">
+                    🗑️
+                  </button>
+                </div>
               </div>
-            </div>
 
-            <!-- Заголовок и описание -->
-            <div>
-              <h3 class="text-base md:text-lg font-bold text-neutral-100">{{ audit.name }}</h3>
-              @if (audit.description) {
-              <p class="text-xs text-neutral-400 mt-1">{{ audit.description }}</p>
-              }
-            </div>
-
-            <!-- Блок комментария аудита (auto-grow без внутреннего скролла) -->
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <label class="text-[10px] font-mono uppercase text-neutral-400">Заметка по аудиту:</label>
-                @if (isCommentDirty()) {
-                <button (click)="saveComment(audit.id)"
-                  class="text-[10px] font-mono font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-950/40 border border-emerald-800/50 px-2.5 py-1 rounded-lg transition-colors">
-                  Сохранить заметку ✓
-                </button>
+              <!-- Заголовок и описание -->
+              <div>
+                <h3 class="text-base md:text-lg font-bold text-neutral-100">{{ audit.name }}</h3>
+                @if (audit.description) {
+                <p class="text-xs text-neutral-400 mt-1">{{ audit.description }}</p>
                 }
               </div>
-              <textarea
-                #commentBox
-                appAutoResize
-                [rows]="commentDraft() ? 4 : 2"
-                [ngModel]="commentDraft()"
-                (ngModelChange)="commentDraft.set($event); autoResizeTextarea(commentBox)"
-                placeholder="Добавить общий комментарий или заметку..."
-                style="field-sizing: content;"
-                class="w-full min-h-[56px] max-h-64 bg-neutral-950 border border-neutral-800 p-3 rounded-xl text-xs sm:text-sm leading-relaxed focus:outline-none focus:border-emerald-500 font-mono text-white resize-none overflow-y-auto"></textarea>
+
+              <!-- Блок комментария аудита -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <label class="text-[10px] font-mono uppercase text-neutral-400">Заметка по аудиту:</label>
+                  @if (isCommentDirty()) {
+                  <button (click)="saveComment(audit.id)"
+                    class="text-[10px] font-mono font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-950/40 border border-emerald-800/50 px-2.5 py-1 rounded-lg transition-colors">
+                    Сохранить заметку ✓
+                  </button>
+                  }
+                </div>
+                <textarea
+                  appAutoResize
+                  [rows]="commentDraft() ? 3 : 2"
+                  [ngModel]="commentDraft()"
+                  (ngModelChange)="commentDraft.set($event)"
+                  placeholder="Добавить общий комментарий или заметку..."
+                  style="field-sizing: content;"
+                  class="w-full min-h-[52px] max-h-36 bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl text-xs sm:text-sm leading-relaxed focus:outline-none focus:border-emerald-500 font-mono text-white resize-none overflow-y-auto"></textarea>
+              </div>
             </div>
 
             <!-- Форма быстрого добавления новой задачи (Job) -->
