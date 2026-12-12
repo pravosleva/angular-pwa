@@ -1,8 +1,9 @@
-import { Component, signal, OnInit } from '@angular/core';
+import { Component, signal, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { IAuditRoomBookmark, IAuditItemBookmark } from '../audit-list/audit.types';
 import { IReportBookmark } from '../autopark/report/report';
+import { SeasonalService } from '../../services/seasonal.service';
 
 @Component({
   selector: 'app-main-dashboard',
@@ -11,6 +12,7 @@ import { IReportBookmark } from '../autopark/report/report';
   templateUrl: './main-dashboard.html',
 })
 export class MainDashboardComponent implements OnInit {
+  public readonly seasonal = inject(SeasonalService);
   public readonly savedChatId = signal<string | null>(null);
   public readonly hasSavedId = signal<boolean>(false);
 

@@ -1,11 +1,13 @@
 import { Component, signal, OnInit, inject, HostListener } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { PwaUpdateService } from './services/pwa-update.service';
+import { SnowOverlayComponent } from './shared/components/snow-overlay/snow-overlay';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, SnowOverlayComponent],
   selector: 'app-root',
   template: `
+    <app-snow-overlay />
     <router-outlet />
 
     <!-- Глобальная кнопка Scroll to Top (появляется при скролле > 2 экранов) -->

@@ -1,5 +1,47 @@
 <div
   class="min-h-screen bg-neutral-950 font-sans text-neutral-100 p-6 md:p-12 flex flex-col justify-center items-center">
+
+  <!-- Новогодний обратный отсчёт (отображается весь декабрь) -->
+  @if (seasonal.showCountdownBanner()) {
+    @let t = seasonal.countdown();
+    <div class="w-full max-w-2xl mb-5 p-3.5 sm:p-4 bg-gradient-to-r from-sky-950/50 via-neutral-900 to-emerald-950/40 border border-sky-800/40 rounded-2xl shadow-lg flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="text-xl sm:text-2xl shrink-0">🎄</span>
+        <div class="min-w-0">
+          <div class="text-xs sm:text-sm font-bold text-neutral-100 tracking-tight truncate">
+            До {{ seasonal.targetNewYear() }} года
+          </div>
+          <div class="text-[10px] font-mono text-sky-300/80 uppercase tracking-wider">
+            Обратный отсчёт
+          </div>
+        </div>
+      </div>
+
+      <!-- Цифровое табло: Дни : Часы : Мин : Сек -->
+      <div class="flex items-center gap-1.5 font-mono shrink-0">
+        <div class="px-2 py-1 bg-neutral-950/90 border border-neutral-800 rounded-xl text-center min-w-[42px]">
+          <div class="text-xs sm:text-sm font-bold text-sky-300 leading-none">{{ t.days }}</div>
+          <div class="text-[8px] text-neutral-500 uppercase mt-0.5">дн</div>
+        </div>
+        <span class="text-neutral-600 font-bold text-xs">:</span>
+        <div class="px-2 py-1 bg-neutral-950/90 border border-neutral-800 rounded-xl text-center min-w-[38px]">
+          <div class="text-xs sm:text-sm font-bold text-neutral-100 leading-none">{{ t.hours }}</div>
+          <div class="text-[8px] text-neutral-500 uppercase mt-0.5">ч</div>
+        </div>
+        <span class="text-neutral-600 font-bold text-xs">:</span>
+        <div class="px-2 py-1 bg-neutral-950/90 border border-neutral-800 rounded-xl text-center min-w-[38px]">
+          <div class="text-xs sm:text-sm font-bold text-neutral-100 leading-none">{{ t.minutes }}</div>
+          <div class="text-[8px] text-neutral-500 uppercase mt-0.5">м</div>
+        </div>
+        <span class="text-neutral-600 font-bold text-xs">:</span>
+        <div class="px-2 py-1 bg-neutral-950/90 border border-neutral-800 rounded-xl text-center min-w-[38px]">
+          <div class="text-xs sm:text-sm font-bold text-emerald-400 leading-none">{{ t.seconds }}</div>
+          <div class="text-[8px] text-neutral-500 uppercase mt-0.5">с</div>
+        </div>
+      </div>
+    </div>
+  }
+
   <!-- Сетка доступных подпроектов -->
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 
