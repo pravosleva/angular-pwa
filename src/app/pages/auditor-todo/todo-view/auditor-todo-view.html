@@ -46,7 +46,7 @@
 
       <button (click)="openCreateModal()"
         [disabled]="!todoService.isConnected() || !todoService.isInitialized() || todoService.isLoading()"
-        class="px-3.5 py-2 bg-amber-600 hover:bg-amber-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-bold rounded-xl text-xs uppercase font-mono tracking-wider transition-all active:scale-95 shrink-0 text-white">
+        class="btn bg-amber-600 hover:bg-amber-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-bold uppercase font-mono tracking-wider transition-all active:scale-95 shrink-0 text-white">
         + Задача
       </button>
 
@@ -160,11 +160,11 @@
 
           <div class="flex items-center gap-1.5 shrink-0">
             <button (click)="openEditModal(todo)" title="Редактировать"
-              class="w-8 h-8 bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 hover:border-amber-500/40 rounded-xl text-sm transition-all active:scale-95 flex items-center justify-center">
+              class="btn-icon bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 hover:border-amber-500/40 transition-all active:scale-95 flex items-center justify-center">
               ✏️
             </button>
             <button (click)="deleteTodo(todo)" title="Удалить"
-              class="w-8 h-8 bg-neutral-950 hover:bg-red-950/40 border border-neutral-800 hover:border-red-900/50 rounded-xl text-sm transition-all active:scale-95 flex items-center justify-center">
+              class="btn-icon bg-neutral-950 hover:bg-red-950/40 border border-neutral-800 hover:border-red-900/50 transition-all active:scale-95 flex items-center justify-center">
               🗑️
             </button>
           </div>
@@ -454,7 +454,7 @@
           Закрыть
         </button>
         <button (click)="submitEditTodo()" [disabled]="!editLabel.trim()"
-          class="p-3 bg-amber-600 hover:bg-amber-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-bold rounded-xl text-xs uppercase tracking-wider font-mono transition-all text-white">
+          class="btn bg-amber-600 hover:bg-amber-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-bold rounded-xl text-xs uppercase tracking-wider font-mono transition-all text-white">
           Сохранить
         </button>
       </div>

@@ -147,14 +147,14 @@
       <!-- 1. Избранные машины (отчёты ТО) -->
       @if (favoriteReports().length > 0) {
       <div class="space-y-2">
-        <div class="text-[10px] font-mono uppercase text-neutral-500 px-1">
-          🚗 Избранные машины (выписки ТО):
+        <div class="text-xs font-mono uppercase text-neutral-500 px-1">
+          Избранные машины (выписки ТО):
         </div>
         <div class="flex flex-wrap gap-2">
           @for (bm of favoriteReports(); track bm.id) {
           <a [routerLink]="['/autopark', bm.tg_chat_id, bm.project_id, 'report']"
             [queryParams]="{ mileage: bm.mileage }"
-            class="group pl-3.5 pr-1.5 py-1.5 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 hover:border-blue-700/60 rounded-2xl font-mono text-xs text-neutral-300 flex items-center gap-2 transition-all active:scale-[0.98]">
+            class="group pl-3.5 pr-1.5 py-1.5 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 hover:border-blue-700/60 rounded-4xl font-mono text-xs text-neutral-300 flex items-center gap-2 transition-all active:scale-[0.98]">
             <span class="text-blue-400">★</span>
             <span class="font-sans font-bold truncate max-w-[140px]">{{ bm.carName }}</span>
             <span class="text-[10px] text-blue-400/90 bg-blue-950/40 border border-blue-900/40 px-2 py-0.5 rounded-lg">
@@ -163,11 +163,11 @@
 
             <div class="flex items-center gap-1 ml-0.5">
               <button (click)="editReportBookmark(bm, $event)" title="Переименовать"
-                class="w-8 h-8 rounded-xl bg-neutral-950/80 hover:bg-blue-950/60 border border-neutral-800 text-neutral-400 hover:text-blue-300 flex items-center justify-center text-xs transition-all active:scale-90">
+                class="btn-icon bg-neutral-950/80 hover:bg-blue-950/60 border border-neutral-800 text-neutral-400 hover:text-blue-300 flex items-center justify-center text-xs transition-all active:scale-90">
                 ✏️
               </button>
               <button (click)="removeReportBookmark(bm.id, $event)" title="Удалить из избранного"
-                class="w-8 h-8 rounded-xl bg-neutral-950/80 hover:bg-red-950/50 border border-neutral-800 text-neutral-400 hover:text-red-400 flex items-center justify-center text-xs transition-all active:scale-90">
+                class="btn-icon bg-neutral-950/80 hover:bg-red-950/50 border border-neutral-800 text-neutral-400 hover:text-red-400 flex items-center justify-center text-xs transition-all active:scale-90">
                 🗑️
               </button>
             </div>
@@ -180,24 +180,24 @@
       <!-- 2. Избранные комнаты AuditList -->
       @if (favoriteRooms().length > 0) {
       <div class="space-y-2">
-        <div class="text-[10px] font-mono uppercase text-neutral-500 px-1">
-          ★ Избранные комнаты мониторинга:
+        <div class="text-xs font-mono uppercase text-neutral-500 px-1">
+          Избранные комнаты мониторинга:
         </div>
         <div class="flex flex-wrap gap-2">
           @for (room of favoriteRooms(); track room.tg_chat_id) {
           <a [routerLink]="['/audit-list', room.tg_chat_id, 'public']"
-            class="group pl-3.5 pr-1.5 py-1.5 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 hover:border-emerald-700/60 rounded-2xl font-mono text-xs text-neutral-300 flex items-center gap-2 transition-all active:scale-[0.98]">
+            class="group pl-3.5 pr-1.5 py-1.5 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 hover:border-emerald-700/60 rounded-4xl font-mono text-xs text-neutral-300 flex items-center gap-2 transition-all active:scale-[0.98]">
             <span class="text-emerald-400">📋</span>
             <span class="font-sans font-bold truncate max-w-[140px]">{{ room.label }}</span>
             <span class="text-[10px] text-neutral-500">#{{ room.tg_chat_id }}</span>
 
             <div class="flex items-center gap-1 ml-0.5">
               <button (click)="editRoomBookmark(room, $event)" title="Переименовать комнату"
-                class="w-8 h-8 rounded-xl bg-neutral-950/80 hover:bg-emerald-950/60 border border-neutral-800 text-neutral-400 hover:text-emerald-300 flex items-center justify-center text-xs transition-all active:scale-90">
+                class="btn-icon bg-neutral-950/80 hover:bg-emerald-950/60 border border-neutral-800 text-neutral-400 hover:text-emerald-300 flex items-center justify-center text-xs transition-all active:scale-90">
                 ✏️
               </button>
               <button (click)="removeRoomBookmark(room.tg_chat_id, $event)" title="Удалить комнату"
-                class="w-8 h-8 rounded-xl bg-neutral-950/80 hover:bg-red-950/50 border border-neutral-800 text-neutral-400 hover:text-red-400 flex items-center justify-center text-xs transition-all active:scale-90">
+                class="btn-icon bg-neutral-950/80 hover:bg-red-950/50 border border-neutral-800 text-neutral-400 hover:text-red-400 flex items-center justify-center text-xs transition-all active:scale-90">
                 🗑️
               </button>
             </div>
@@ -210,20 +210,20 @@
       <!-- 3. Закреплённые чек-листы AuditList -->
       @if (favoriteAudits().length > 0) {
       <div class="space-y-2">
-        <div class="text-[10px] font-mono uppercase text-neutral-500 px-1">
-          📌 Закреплённые чек-листы:
+        <div class="text-xs font-mono uppercase text-neutral-500 px-1">
+          Закреплённые чек-листы:
         </div>
         <div class="flex flex-wrap gap-2">
           @for (item of favoriteAudits(); track item.tg_chat_id + '_' + item.auditId) {
           <a [routerLink]="['/audit-list', item.tg_chat_id, 'public']"
             [queryParams]="{ audit: item.auditId }"
-            class="group pl-3.5 pr-1.5 py-1.5 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 hover:border-amber-700/60 rounded-2xl font-mono text-xs text-neutral-300 flex items-center gap-2 transition-all active:scale-[0.98]">
+            class="group pl-3.5 pr-1.5 py-1.5 bg-neutral-900 hover:bg-neutral-850 border border-neutral-800 hover:border-amber-700/60 rounded-4xl font-mono text-xs text-neutral-300 flex items-center gap-2 transition-all active:scale-[0.98]">
             <span class="text-amber-400">★</span>
             <span class="font-sans font-bold truncate max-w-[170px]">{{ item.auditName }}</span>
             <span class="text-[10px] text-neutral-500">#{{ item.tg_chat_id }}</span>
 
             <button (click)="removeAuditBookmark(item, $event)" title="Открепить чек-лист"
-              class="w-8 h-8 rounded-xl bg-neutral-950/80 hover:bg-red-950/50 border border-neutral-800 text-neutral-400 hover:text-red-400 flex items-center justify-center text-xs ml-0.5 transition-all active:scale-90">
+              class="btn-icon bg-neutral-950/80 hover:bg-red-950/50 border border-neutral-800 text-neutral-400 hover:text-red-400 flex items-center justify-center text-xs ml-0.5 transition-all active:scale-90">
               🗑️
             </button>
           </a>

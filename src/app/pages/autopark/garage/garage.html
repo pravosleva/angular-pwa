@@ -262,7 +262,7 @@
         <!-- Кнопка отправки POST-запроса -->
         <div class="sm:col-span-2 pt-2">
           <button (click)="createCarProcess()" [disabled]="!isFormValid() || isSubmitting()"
-            class="w-full p-3 bg-green-600 hover:bg-green-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-bold rounded-xl text-xs uppercase tracking-wider font-mono transition-all disabled:cursor-not-allowed">
+            class="btn bg-green-600 hover:bg-green-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-bold text-xs uppercase tracking-wider font-mono transition-all disabled:cursor-not-allowed">
             @if (isSubmitting()) { <span>📡 Регистрация в рантайме бота...</span> }
             @else { <span>Добавить машину в гараж +</span> }
           </button>

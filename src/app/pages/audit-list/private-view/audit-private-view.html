@@ -19,7 +19,7 @@
               📋 Public
             </a>
 
-            <div class="flex items-center gap-1.5 bg-neutral-900 border border-neutral-800 px-2.5 py-1 rounded-full">
+            <div class="flex items-center gap-1.5 py-1">
               <span class="w-2 h-2 rounded-full"
                 [ngClass]="socketService.isConnected() ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'">
               </span>
@@ -46,7 +46,7 @@
 
           <button (click)="openCreateModal()"
             [disabled]="!socketService.isConnected() || !socketService.isInitialized() || socketService.isLoading()"
-            class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-bold rounded-xl text-xs uppercase font-mono tracking-wider transition-all active:scale-95 shrink-0 text-white">
+            class="btn bg-emerald-600 hover:bg-emerald-500 disabled:bg-neutral-800 disabled:text-neutral-500 uppercase font-mono tracking-wider transition-all active:scale-95 shrink-0 text-white">
             + Аудит
           </button>
         </div>
@@ -60,7 +60,7 @@
           <span class="leading-relaxed break-words">⚠️ {{ err }}</span>
           <button (click)="socketService.errorMessage.set(null)"
             title="Закрыть уведомление"
-            class="w-8 h-8 rounded-xl bg-red-900/50 hover:bg-red-800/60 border border-red-700/50 text-red-200 font-bold shrink-0 flex items-center justify-center transition-all active:scale-90">
+            class="btn-icon bg-red-900/50 hover:bg-red-800/60 border border-red-700/50 text-red-200 font-bold shrink-0 flex items-center justify-center transition-all active:scale-90">
             ✕
           </button>
         </div>
@@ -121,8 +121,8 @@
                     }
                   </div>
 
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-lg bg-neutral-950 border border-neutral-800"
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-xs font-mono font-bold"
                       [ngClass]="progress === 100 ? 'text-emerald-400' : 'text-neutral-300'">
                       {{ progress }}%
                     </span>
@@ -130,7 +130,7 @@
                     <!-- Звезда избранного (поднимает аудит в топ списка) -->
                     <button (click)="toggleAuditBookmark(audit, $event)"
                       [title]="isFav ? 'Убрать из избранного' : 'В избранное'"
-                      class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-all active:scale-90"
+                      class="btn-icon border flex items-center justify-center transition-all active:scale-90"
                       [ngClass]="isFav
                         ? 'bg-amber-950/50 border-amber-500/50 text-amber-400'
                         : 'bg-neutral-950 border-neutral-800 text-neutral-500 hover:text-amber-300'">
@@ -139,11 +139,11 @@
                   </div>
                 </div>
 
-                <!-- Комментарий аудита (отображается только если заполнен) -->
+                <!-- Комментарий аудита в виде цитаты -->
                 @if (audit.comment?.trim()) {
-                <div class="px-2.5 py-2 bg-neutral-950/80 border border-neutral-800/80 rounded-xl text-[11px] font-mono text-neutral-300 leading-relaxed line-clamp-2">
-                  💬 {{ audit.comment }}
-                </div>
+                <blockquote class="pl-3 pr-2.5 py-2 bg-neutral-950/60 border-l-4 border-l-emerald-500/70 rounded-r-xl text-xs font-mono text-neutral-300 leading-relaxed whitespace-pre-wrap break-words">
+                  {{ audit.comment }}
+                </blockquote>
                 }
 
                 <!-- Мини прогресс-бар -->
@@ -182,18 +182,18 @@
                 <div class="flex items-center gap-1.5 ml-auto">
                   <button (click)="toggleAuditBookmark(audit)"
                     [title]="isAuditBookmarked(audit.id) ? 'Убрать из избранного' : 'В избранное'"
-                    class="w-8 h-8 rounded-xl border flex items-center justify-center text-xs transition-all active:scale-95"
+                    class="btn-icon border flex items-center justify-center transition-all active:scale-95"
                     [ngClass]="isAuditBookmarked(audit.id)
                       ? 'bg-amber-950/50 border-amber-500/50 text-amber-400'
                       : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-amber-300'">
                     ★
                   </button>
                   <button (click)="openEditModal(audit)" title="Редактировать аудит"
-                    class="w-8 h-8 bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 rounded-xl text-xs font-mono flex items-center justify-center transition-all active:scale-95">
+                    class="btn-icon text-sm bg-neutral-950 hover:bg-neutral-800 border border-neutral-800 font-mono flex items-center justify-center transition-all active:scale-95">
                     ✏️
                   </button>
                   <button (click)="deleteAudit(audit)" title="Удалить аудит"
-                    class="w-8 h-8 bg-neutral-950 hover:bg-red-950/40 border border-neutral-800 hover:border-red-900/50 rounded-xl text-xs font-mono flex items-center justify-center transition-all active:scale-95">
+                    class="btn-icon text-sm bg-neutral-950 hover:bg-red-950/40 border border-neutral-800 hover:border-red-900/50 font-mono flex items-center justify-center transition-all active:scale-95">
                     🗑️
                   </button>
                 </div>
@@ -449,7 +449,7 @@
       <div class="bg-neutral-900 border border-neutral-800 rounded-2xl p-5 md:p-6 w-full max-w-md shadow-2xl relative z-10 space-y-4">
         <div class="flex justify-between items-center border-b border-neutral-800 pb-3">
           <h3 class="text-base font-bold text-neutral-100 font-mono uppercase">Новый аудит</h3>
-          <button (click)="closeCreateModal()" class="text-neutral-500 hover:text-neutral-300 font-mono text-xs">✕</button>
+          <button (click)="closeCreateModal()" class="btn-icon text-neutral-500 hover:text-neutral-300 font-mono text-xs">✕</button>
         </div>
 
         <div class="space-y-4">

@@ -52,10 +52,21 @@ import { Router, ActivatedRoute, RouterLink } from '@angular/router';
             <button
               (click)="proceedToProject()"
               [disabled]="!isFormValid()"
-              class="w-full p-3 bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-medium rounded-xl text-sm tracking-wide font-mono transition-all active:scale-[0.98] disabled:active:scale-100"
+              class="btn btn-blue w-full"
             >
               Открыть панель →
             </button>
+
+            <!-- Кнопка сброса сохранённого ID -->
+            @if (hasSavedId()) {
+            <button
+              type="button"
+              (click)="resetSavedId()"
+              class="btn btn-danger-ghost w-full font-normal"
+            >
+              Сбросить сохранённый ID
+            </button>
+            }
           </div>
 
           <p class="text-[10px] font-mono text-neutral-500 text-center mt-6 leading-relaxed">
@@ -73,8 +84,8 @@ export class DetectUserComponent implements OnInit {
   private readonly location = inject(Location);
 
   public readonly chatIdInput = signal<string>('');
+  public readonly hasSavedId = signal<boolean>(false);
 
-  // Извлекаем, куда пользователь шел изначально (например: "/autopark" или "/event")
   public readonly targetProjectFrom = computed(() => {
     return this.route.snapshot.queryParamMap.get('from') || '/autopark';
   });
@@ -85,10 +96,10 @@ export class DetectUserComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    // Умный фолбек: пытаемся подставить последний успешный ID из localStorage
     const lastSavedChatId = localStorage.getItem('last_detected_chat_id');
     if (lastSavedChatId) {
       this.chatIdInput.set(lastSavedChatId);
+      this.hasSavedId.set(true);
     }
   }
 
@@ -100,21 +111,26 @@ export class DetectUserComponent implements OnInit {
     }
   }
 
+  public resetSavedId(): void {
+    localStorage.removeItem('last_detected_chat_id');
+    this.chatIdInput.set('');
+    this.hasSavedId.set(false);
+    this.router.navigate(['/']);
+  }
+
   public proceedToProject(): void {
     if (!this.isFormValid()) return;
 
     const cleanedId = this.chatIdInput().trim();
     localStorage.setItem('last_detected_chat_id', cleanedId);
+    this.hasSavedId.set(true);
 
-    // Извлекаем "from" (например: "/event"), убираем слэши и делим на сегменты
     const rawTarget = decodeURIComponent(this.targetProjectFrom());
-    const cleanTarget = rawTarget.split('?')[0]; // берем чистый путь до знака '?'
+    const cleanTarget = rawTarget.split('?')[0];
 
-    // Формируем идеальный массив сегментов: ['event', '432590698']
     const segments = cleanTarget.split('/').filter(p => p.trim().length > 0);
     segments.push(cleanedId);
 
-    console.log(`🚀 [Detect User]: Успешный переход на сегменты:`, segments);
     this.router.navigate(segments);
   }
 }

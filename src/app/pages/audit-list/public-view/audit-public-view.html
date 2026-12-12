@@ -30,7 +30,7 @@
         }
 
         <!-- Статус сокета -->
-        <div class="flex items-center gap-1.5 bg-neutral-900 border border-neutral-800 px-2.5 py-1 rounded-full">
+        <div class="flex items-center gap-1.5 py-1">
           <span class="w-2 h-2 rounded-full"
             [ngClass]="socketService.isConnected() ? 'bg-emerald-500 animate-pulse' : 'bg-red-500'">
           </span>
@@ -78,14 +78,14 @@
     <!-- УРОВЕНЬ 1: Лента избранных страниц (пользователей) -->
     @if (roomBookmarks().length > 0) {
     <div class="space-y-1.5">
-      <div class="text-[10px] font-mono uppercase text-neutral-400 px-4 md:px-1">
-        ★ Избранные страницы:
+      <div class="text-[11px] font-mono uppercase text-neutral-400 px-4 md:px-1">
+        Избранные страницы:
       </div>
 
       <div class="flex items-center gap-2.5 overflow-x-auto md:overflow-visible md:flex-wrap snap-x snap-mandatory md:snap-none scroll-pl-4 md:scroll-pl-0 scroll-smooth px-4 md:px-0 pb-1 md:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         @for (bm of roomBookmarks(); track bm.tg_chat_id) {
         <div [routerLink]="['/audit-list', bm.tg_chat_id, 'public']"
-          class="snap-start flex items-center gap-3 pl-3.5 pr-2 py-2 border rounded-2xl font-mono text-xs cursor-pointer select-none transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+          class="snap-start flex items-center gap-3 pl-3.5 pr-2 py-2 border rounded-4xl font-mono text-xs cursor-pointer select-none transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
           [ngClass]="bm.tg_chat_id === tg_chat_id()
             ? 'bg-emerald-950/40 border-emerald-500/60 text-emerald-300 font-bold ring-1 ring-emerald-500/20'
             : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:border-neutral-700 hover:text-neutral-200'">
@@ -97,11 +97,11 @@
 
           <div class="flex items-center gap-1.5 ml-1">
             <button (click)="editRoomBookmark(bm, $event)" title="Переименовать страницу"
-              class="w-8 h-8 rounded-xl bg-neutral-950/80 hover:bg-emerald-950/60 border border-neutral-800 text-neutral-400 hover:text-emerald-300 flex items-center justify-center text-xs transition-all active:scale-90">
+              class="btn-icon bg-neutral-950/80 hover:bg-emerald-950/60 border border-neutral-800 text-neutral-400 hover:text-emerald-300 flex items-center justify-center text-xs transition-all active:scale-90">
               ✏️
             </button>
             <button (click)="removeRoomBookmark(bm.tg_chat_id, $event)" title="Удалить из избранного"
-              class="w-8 h-8 rounded-xl bg-neutral-950/80 hover:bg-red-950/50 border border-neutral-800 text-neutral-400 hover:text-red-400 flex items-center justify-center text-xs transition-all active:scale-90">
+              class="btn-icon bg-neutral-950/80 hover:bg-red-950/50 border border-neutral-800 text-neutral-400 hover:text-red-400 flex items-center justify-center text-xs transition-all active:scale-90">
               🗑️
             </button>
           </div>
@@ -114,15 +114,15 @@
     <!-- УРОВЕНЬ 2: Лента избранных конкретных аудитов -->
     @if (itemBookmarks().length > 0) {
     <div class="space-y-1.5">
-      <div class="text-[10px] font-mono uppercase text-amber-400/80 px-4 md:px-1">
-        📌 Закреплённые аудиты:
+      <div class="text-[11px] font-mono uppercase text-amber-400/80 px-4 md:px-1">
+        Закреплённые аудиты:
       </div>
 
       <div class="flex items-center gap-2.5 overflow-x-auto md:overflow-visible md:flex-wrap snap-x snap-mandatory md:snap-none scroll-pl-4 md:scroll-pl-0 scroll-smooth px-4 md:px-0 pb-1 md:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         @for (bm of itemBookmarks(); track bm.tg_chat_id + '_' + bm.auditId) {
         <div [routerLink]="['/audit-list', bm.tg_chat_id, 'public']"
           [queryParams]="{ audit: bm.auditId }"
-          class="snap-start flex items-center gap-3 pl-3.5 pr-2 py-2 border rounded-2xl font-mono text-xs cursor-pointer select-none transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+          class="snap-start flex items-center gap-3 pl-3.5 pr-2 py-2 border rounded-4xl font-mono text-xs cursor-pointer select-none transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
           [ngClass]="bm.tg_chat_id === tg_chat_id() && bm.auditId === selectedAuditId()
             ? 'bg-amber-950/40 border-amber-500/60 text-amber-300 font-bold ring-1 ring-amber-500/20'
             : 'bg-neutral-900 border-neutral-800 text-neutral-300 hover:border-neutral-700'">
@@ -133,7 +133,7 @@
           </div>
 
           <button (click)="removeItemBookmark(bm, $event)" title="Открепить аудит"
-            class="w-8 h-8 rounded-xl bg-neutral-950/80 hover:bg-red-950/50 border border-neutral-800 text-neutral-400 hover:text-red-400 flex items-center justify-center text-xs ml-1 transition-all active:scale-90">
+            class="btn-icon bg-neutral-950/80 hover:bg-red-950/50 border border-neutral-800 text-neutral-400 hover:text-red-400 flex items-center justify-center text-xs ml-1 transition-all active:scale-90">
             🗑️
           </button>
         </div>
@@ -204,8 +204,8 @@
                   }
                 </div>
 
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-lg bg-neutral-950 border border-neutral-800"
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="text-xs font-mono font-bold"
                     [ngClass]="progress === 100 ? 'text-emerald-400' : 'text-neutral-300'">
                     {{ progress }}%
                   </span>
@@ -213,7 +213,7 @@
                   <!-- Звезда закрепления КОНКРЕТНОГО аудита -->
                   <button (click)="toggleAuditBookmark(audit, $event)"
                     [title]="isFav ? 'Убрать аудит из избранного' : 'Закрепить аудит'"
-                    class="w-7 h-7 rounded-lg border flex items-center justify-center text-xs transition-all active:scale-90"
+                    class="btn-icon border flex items-center justify-center transition-all active:scale-90"
                     [ngClass]="isFav
                       ? 'bg-amber-950/50 border-amber-500/50 text-amber-400'
                       : 'bg-neutral-950 border-neutral-800 text-neutral-500 hover:text-amber-300'">
@@ -222,11 +222,11 @@
                 </div>
               </div>
 
-              <!-- Комментарий аудита (отображается только если заполнен) -->
+              <!-- Комментарий аудита в виде цитаты -->
               @if (audit.comment?.trim()) {
-              <div class="px-2.5 py-2 bg-neutral-950/80 border border-neutral-800/80 rounded-xl text-[11px] font-mono text-neutral-300 leading-relaxed line-clamp-2">
-                💬 {{ audit.comment }}
-              </div>
+              <blockquote class="pl-3 pr-2.5 py-2 bg-neutral-950/60 border-l-4 border-l-emerald-500/70 rounded-r-xl text-xs font-mono text-neutral-300 leading-relaxed whitespace-pre-wrap break-words">
+                {{ audit.comment }}
+              </blockquote>
               }
 
               <!-- Мини прогресс-бар -->
@@ -257,18 +257,18 @@
           <div class="md:sticky md:top-0 z-20 -mx-4 px-4 pt-1 pb-4 md:-mx-6 md:px-6 md:pt-4 md:-mt-4 bg-neutral-900/95 backdrop-blur-md border-b border-neutral-800 md:rounded-t-2xl space-y-3">
             <div class="flex items-center justify-between border-b border-neutral-800/80 pb-3 gap-2">
               <button (click)="selectAudit(null)"
-                class="md:hidden text-xs font-mono text-emerald-400 hover:text-emerald-300">
+                class="md:hidden text-[11px] font-mono text-emerald-400 hover:text-emerald-300">
                 ← К списку аудитов
               </button>
 
               <div class="flex items-center gap-2 ml-auto">
-                <span class="text-[10px] font-mono text-neutral-500">
+                <span class="text-[11px] font-mono text-neutral-500">
                   Обновлено: {{ audit.tsUpdate | date:'dd.MM.yyyy HH:mm' }}
                 </span>
 
                 <button (click)="toggleAuditBookmark(audit)"
                   [title]="isAuditBookmarked(audit.id) ? 'Убрать аудит из избранного' : 'Закрепить аудит'"
-                  class="w-8 h-8 rounded-xl border flex items-center justify-center text-xs transition-all active:scale-90"
+                  class="btn-icon border flex items-center justify-center transition-all active:scale-90"
                   [ngClass]="isAuditBookmarked(audit.id)
                     ? 'bg-amber-950/50 border-amber-500/50 text-amber-400'
                     : 'bg-neutral-950 border-neutral-800 text-neutral-500 hover:text-amber-300'">

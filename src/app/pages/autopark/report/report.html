@@ -28,7 +28,7 @@
 
       <!-- Интерактивная кнопка-звезда управления закладками в углу -->
       <button (click)="toggleBookmark()" [title]="isCurrentBookmarked() ? 'Удалить из закладок' : 'Добавить в закладки'"
-        class="absolute top-4 right-4 md:top-6 md:right-6 w-9 h-9 rounded-xl border transition-all flex items-center justify-center text-sm active:scale-90 z-20"
+        class="btn-icon absolute top-4 right-4 md:top-6 md:right-6 border transition-all flex items-center justify-center active:scale-90 z-20"
         [ngClass]="{
                 'bg-amber-950/40 border-amber-500/40 text-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.15)]': isCurrentBookmarked(),
                 'bg-neutral-950/60 border-neutral-800 text-neutral-500 hover:text-neutral-300 hover:border-neutral-700': !isCurrentBookmarked()
@@ -86,7 +86,7 @@
         @for (bm of bookmarks(); track bm.id) {
         <div [routerLink]="['/autopark', bm.tg_chat_id, bm.project_id, 'report']"
           [queryParams]="{ mileage: bm.mileage }"
-          class="flex items-center gap-3 pl-3.5 pr-2 py-2 border rounded-2xl font-mono text-xs cursor-pointer select-none transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
+          class="flex items-center gap-3 pl-3.5 pr-2 py-2 border rounded-4xl font-mono text-xs cursor-pointer select-none transition-all active:scale-[0.98] whitespace-nowrap shrink-0"
           [ngClass]="{
                    'bg-blue-950/30 border-blue-500/50 text-blue-300 font-bold ring-1 ring-blue-500/20': isBookmarkActive(bm),
                    'bg-neutral-900 border-neutral-800 text-neutral-400 hover:border-neutral-700 hover:text-neutral-200': !isBookmarkActive(bm)
@@ -100,12 +100,12 @@
           <!-- Увеличенные тач-кнопки переименования и удаления (32x32px) -->
           <div class="flex items-center gap-1.5 ml-1">
             <button (click)="editBookmarkLabel(bm, $event)" title="Переименовать закладку"
-              class="w-8 h-8 rounded-xl hover:bg-blue-950/60 active:scale-90 text-neutral-400 hover:text-blue-300 transition-all flex items-center justify-center text-xs bg-neutral-950/80 border border-neutral-800">
+              class="btn-icon hover:bg-blue-950/60 active:scale-90 text-neutral-400 hover:text-blue-300 transition-all flex items-center justify-center text-xs bg-neutral-950/80 border border-neutral-800">
               ✏️
             </button>
 
             <button (click)="deleteBookmark(bm.id, $event)" title="Удалить закладку"
-              class="w-8 h-8 rounded-xl hover:bg-red-950/50 active:scale-90 text-neutral-400 hover:text-red-400 transition-all flex items-center justify-center text-xs bg-neutral-950/80 border border-neutral-800">
+              class="btn-icon hover:bg-red-950/50 active:scale-90 text-neutral-400 hover:text-red-400 transition-all flex items-center justify-center text-xs bg-neutral-950/80 border border-neutral-800">
               🗑️
             </button>
           </div>

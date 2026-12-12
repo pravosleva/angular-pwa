@@ -64,7 +64,7 @@ import { IEventProject } from '../interfaces';
             <input type="text" placeholder="Описание проекта" [(ngModel)]="newDesc"
                    class="w-full bg-neutral-950 border border-neutral-800 p-3 rounded-xl text-sm focus:outline-none focus:border-purple-500 font-mono text-white" />
             <button (click)="createProject()" [disabled]="!newName.trim()"
-                    class="w-full p-3 bg-purple-600 hover:bg-purple-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-bold rounded-xl text-xs uppercase tracking-wider font-mono transition-all text-white">
+                    class="btn w-full bg-purple-600 hover:bg-purple-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-bold rounded-xl text-xs uppercase tracking-wider font-mono transition-all text-white">
               Создать проект +
             </button>
           </div>
