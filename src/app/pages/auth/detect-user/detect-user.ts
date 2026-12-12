@@ -1,50 +1,68 @@
 import { Component, signal, computed, inject, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-detect-user',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   template: `
     <div class="flex flex-col justify-center items-center min-h-screen bg-neutral-950 font-sans p-4 text-white">
-      <div class="w-full max-w-xs bg-neutral-900 border border-neutral-800 rounded-2xl p-6 shadow-xl">
+      <div class="w-full max-w-xs space-y-3">
 
-        <div class="text-center mb-6">
-          <h3 class="text-lg font-bold tracking-tight text-neutral-100">Инициализация сессии</h3>
-          <p class="text-xs text-neutral-400 mt-1">Для доступа к приватной панели введите ваш ID</p>
-        </div>
+        <!-- Верхняя навигация -->
+        <div class="flex items-center justify-between px-1">
+          <a routerLink="/"
+            class="text-xs font-mono text-neutral-400 hover:text-blue-400 transition-colors">
+            ← На главную
+          </a>
 
-        <div class="space-y-4">
-          <div class="flex flex-col">
-            <label for="chatId" class="text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-2 font-mono">
-              Telegram Chat ID:
-            </label>
-            <input
-              id="chatId"
-              type="text"
-              inputmode="numeric"
-              pattern="[0-9]*"
-              placeholder="Например: 432590698"
-              [ngModel]="chatIdInput()"
-              (ngModelChange)="chatIdInput.set($event)"
-              class="w-full text-center text-lg p-3 bg-neutral-950 border border-neutral-800 rounded-xl focus:outline-none focus:border-blue-500 font-mono text-white transition-colors"
-            />
-          </div>
-
-          <button
-            (click)="proceedToProject()"
-            [disabled]="!isFormValid()"
-            class="w-full p-3 bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-medium rounded-xl text-sm tracking-wide font-mono transition-all active:scale-[0.98] disabled:active:scale-100"
-          >
-            Открыть панель →
+          <button type="button" (click)="goBack()"
+            class="text-xs font-mono text-neutral-500 hover:text-neutral-300 transition-colors">
+            Назад
           </button>
         </div>
 
-        <p class="text-[10px] font-mono text-neutral-500 text-center mt-6 leading-relaxed">
-          *ID можно получить, запустив официального Telegram-бота экосистемы.
-        </p>
+        <div class="w-full bg-neutral-900 border border-neutral-800 rounded-2xl p-6 shadow-xl">
+
+          <div class="text-center mb-6">
+            <h3 class="text-lg font-bold tracking-tight text-neutral-100">Инициализация сессии</h3>
+            <p class="text-xs text-neutral-400 mt-1">Для доступа к приватной панели введите ваш ID</p>
+          </div>
+
+          <div class="space-y-4">
+            <div class="flex flex-col">
+              <label for="chatId" class="text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-2 font-mono">
+                Telegram Chat ID:
+              </label>
+              <input
+                id="chatId"
+                type="text"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                placeholder="Например: 432590698"
+                [ngModel]="chatIdInput()"
+                (ngModelChange)="chatIdInput.set($event)"
+                (keyup.enter)="proceedToProject()"
+                class="w-full text-center text-lg p-3 bg-neutral-950 border border-neutral-800 rounded-xl focus:outline-none focus:border-blue-500 font-mono text-white transition-colors"
+              />
+            </div>
+
+            <button
+              (click)="proceedToProject()"
+              [disabled]="!isFormValid()"
+              class="w-full p-3 bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-medium rounded-xl text-sm tracking-wide font-mono transition-all active:scale-[0.98] disabled:active:scale-100"
+            >
+              Открыть панель →
+            </button>
+          </div>
+
+          <p class="text-[10px] font-mono text-neutral-500 text-center mt-6 leading-relaxed">
+            *ID можно получить, запустив официального Telegram-бота экосистемы.
+          </p>
+        </div>
+
       </div>
     </div>
   `
@@ -52,6 +70,7 @@ import { Router, ActivatedRoute } from '@angular/router';
 export class DetectUserComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly location = inject(Location);
 
   public readonly chatIdInput = signal<string>('');
 
@@ -73,21 +92,29 @@ export class DetectUserComponent implements OnInit {
     }
   }
 
+  public goBack(): void {
+    if (window.history.length > 1) {
+      this.location.back();
+    } else {
+      this.router.navigate(['/']);
+    }
+  }
+
   public proceedToProject(): void {
-  if (!this.isFormValid()) return;
+    if (!this.isFormValid()) return;
 
-  const cleanedId = this.chatIdInput().trim();
-  localStorage.setItem('last_detected_chat_id', cleanedId);
+    const cleanedId = this.chatIdInput().trim();
+    localStorage.setItem('last_detected_chat_id', cleanedId);
 
-  // Извлекаем "from" (например: "/event"), убираем слэши и делим на сегменты
-  const rawTarget = decodeURIComponent(this.targetProjectFrom());
-  const cleanTarget = rawTarget.split('?')[0]; // берем чистый путь до знака '?'
+    // Извлекаем "from" (например: "/event"), убираем слэши и делим на сегменты
+    const rawTarget = decodeURIComponent(this.targetProjectFrom());
+    const cleanTarget = rawTarget.split('?')[0]; // берем чистый путь до знака '?'
 
-  // 🟢 Формируем идеальный массив сегментов: ['event', '432590698']
-  const segments = cleanTarget.split('/').filter(p => p.trim().length > 0);
-  segments.push(cleanedId);
+    // Формируем идеальный массив сегментов: ['event', '432590698']
+    const segments = cleanTarget.split('/').filter(p => p.trim().length > 0);
+    segments.push(cleanedId);
 
-  console.log(`🚀 [Detect User]: Успешный переход на сегменты:`, segments);
-  this.router.navigate(segments);
-}
+    console.log(`🚀 [Detect User]: Успешный переход на сегменты:`, segments);
+    this.router.navigate(segments);
+  }
 }
