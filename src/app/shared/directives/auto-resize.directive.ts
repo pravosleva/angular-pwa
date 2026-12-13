@@ -1,4 +1,4 @@
-import { Directive, ElementRef, AfterViewInit, HostListener, inject } from '@angular/core';
+import { Directive, ElementRef, AfterViewInit, HostListener, inject, input, effect } from '@angular/core';
 
 @Directive({
   selector: 'textarea[appAutoResize]',
@@ -6,9 +6,16 @@ import { Directive, ElementRef, AfterViewInit, HostListener, inject } from '@ang
 })
 export class AutoResizeDirective implements AfterViewInit {
   private readonly el = inject(ElementRef<HTMLTextAreaElement>);
+  public readonly appAutoResize = input<unknown>();
+
+  constructor() {
+    effect(() => {
+      this.appAutoResize();
+      setTimeout(() => this.resize(), 0);
+    });
+  }
 
   ngAfterViewInit(): void {
-    // Микрозадержка нужна, чтобы [(ngModel)] успел подставить значение при открытии модалки
     setTimeout(() => this.resize(), 0);
   }
 
@@ -20,6 +27,6 @@ export class AutoResizeDirective implements AfterViewInit {
   private resize(): void {
     const textarea = this.el.nativeElement;
     textarea.style.height = 'auto';
-    textarea.style.height = `${Math.min(textarea.scrollHeight, 260)}px`;
+    textarea.style.height = `${textarea.scrollHeight}px`;
   }
 }

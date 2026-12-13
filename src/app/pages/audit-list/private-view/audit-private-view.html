@@ -238,25 +238,41 @@
                 }
               </div>
 
-              <!-- Блок комментария аудита -->
+              <!-- Блок комментария аудита с визуализацией сохранения -->
               <div class="space-y-1.5">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between min-h-[24px]">
                   <label class="text-[10px] font-mono uppercase text-neutral-400">Заметка по аудиту:</label>
-                  @if (isCommentDirty()) {
+
+                  @if (isSavingComment()) {
+                  <span class="text-[10px] font-mono font-bold text-amber-400 bg-amber-950/40 border border-amber-800/50 px-2.5 py-1 rounded-full flex items-center gap-1.5 animate-pulse">
+                    <span class="inline-block w-2.5 h-2.5 border-2 border-amber-400 border-t-transparent rounded-full animate-spin"></span>
+                    <span>Сохранение...</span>
+                  </span>
+                  } @else if (isCommentDirty()) {
                   <button (click)="saveComment(audit.id)"
-                    class="text-[10px] font-mono font-bold text-emerald-400 hover:text-emerald-300 bg-emerald-950/40 border border-emerald-800/50 px-2.5 py-1 rounded-lg transition-colors">
+                    [disabled]="!socketService.isConnected()"
+                    class="text-[10px] font-mono font-bold text-emerald-400 hover:text-emerald-300 disabled:opacity-40 bg-emerald-950/40 hover:bg-emerald-950/70 border border-emerald-800/50 px-3 py-1 rounded-full transition-all active:scale-95">
                     Сохранить заметку ✓
                   </button>
+                  } @else if (isCommentSaved()) {
+                  <span class="text-[10px] font-mono font-bold text-emerald-400 px-2 py-0.5 animate-fade-in">
+                    ✓ Заметка сохранена
+                  </span>
                   }
                 </div>
+
                 <textarea
-                  appAutoResize
+                  [appAutoResize]="commentDraft()"
                   [rows]="commentDraft() ? 3 : 2"
                   [ngModel]="commentDraft()"
-                  (ngModelChange)="commentDraft.set($event)"
-                  placeholder="Добавить общий комментарий или заметку..."
+                  (ngModelChange)="commentDraft.set($event); isCommentSaved.set(false)"
+                  (keydown.control.enter)="$event.preventDefault(); saveComment(audit.id)"
+                  (keydown.meta.enter)="$event.preventDefault(); saveComment(audit.id)"
+                  [disabled]="isSavingComment()"
+                  placeholder="Добавить общий комментарий или заметку (Ctrl+Enter — сохранить)..."
                   style="field-sizing: content;"
-                  class="w-full min-h-[52px] max-h-36 bg-neutral-950 border border-neutral-800 p-2.5 rounded-xl text-xs sm:text-sm leading-relaxed focus:outline-none focus:border-emerald-500 font-mono text-white resize-none overflow-y-auto"></textarea>
+                  [ngClass]="isSavingComment() ? 'border-amber-500/50 opacity-70' : (isCommentSaved() ? 'border-emerald-500/50' : 'border-neutral-800 focus:border-emerald-500')"
+                  class="w-full min-h-[52px] max-h-[45vh] bg-neutral-950 border p-2.5 rounded-xl text-xs sm:text-sm leading-relaxed focus:outline-none font-mono text-white resize-none overflow-y-auto transition-colors"></textarea>
               </div>
             </div>
 
@@ -316,9 +332,14 @@
                   <button (click)="handleSyncTemplate(audit)"
                     [disabled]="isSyncingTemplate() || !socketService.isConnected()"
                     title="Загрузить недостающие задачи из выбранного шаблона"
-                    class="h-9 px-3.5 bg-amber-600/25 hover:bg-amber-600/40 border border-amber-500/50 disabled:opacity-40 rounded-xl text-xs font-mono font-bold text-amber-300 transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0 shadow-sm">
-                    <span [class.animate-spin]="isSyncingTemplate()">{{ isSyncingTemplate() ? '⏳' : '🔄' }}</span>
-                    <span>Смержить</span>
+                    class="h-9 px-3.5 bg-amber-600/25 hover:bg-amber-600/40 border border-amber-500/50 disabled:opacity-40 rounded-xl text-xs font-mono font-bold text-amber-300 transition-all active:scale-95 flex items-center justify-center gap-2 shrink-0 shadow-sm">
+                    @if (isSyncingTemplate()) {
+                      <span class="inline-block w-3.5 h-3.5 border-2 border-amber-300 border-t-transparent rounded-full animate-spin"></span>
+                      <span>Загрузка...</span>
+                    } @else {
+                      <span>🔄</span>
+                      <span>Смержить</span>
+                    }
                   </button>
                 </div>
 

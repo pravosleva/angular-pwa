@@ -194,6 +194,12 @@ export class AuditPrivateViewComponent implements OnDestroy {
     return this.deletingAuditIds().has(auditId);
   }
 
+  // Состояния сохранения заметки (комментария) по аудиту
+  public readonly isSavingComment = signal<boolean>(false);
+  public readonly isCommentSaved = signal<boolean>(false);
+  private commentSaveTimeout: ReturnType<typeof setTimeout> | null = null;
+  private commentSavedBadgeTimeout: ReturnType<typeof setTimeout> | null = null;
+
   constructor() {
     effect(() => {
       const chatId = this.tg_chat_id();
@@ -302,6 +308,9 @@ export class AuditPrivateViewComponent implements OnDestroy {
       this.activeSubjobInputJobId.set(null);
       this.newJobName = '';
 
+      this.isSavingComment.set(false);
+      this.isCommentSaved.set(false);
+
       const target = this.socketService.audits().find((a) => a.id === id);
       this.commentDraft.set(target?.comment || '');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -349,6 +358,17 @@ export class AuditPrivateViewComponent implements OnDestroy {
     }, 2500);
   }
   public saveComment(auditId: string): void {
+    if (this.isSavingComment() || !this.isCommentDirty()) return;
+
+    this.isSavingComment.set(true);
+    this.isCommentSaved.set(false);
+
+    if (this.commentSaveTimeout) clearTimeout(this.commentSaveTimeout);
+    this.commentSaveTimeout = setTimeout(() => {
+      this.isSavingComment.set(false);
+      this.cdr.markForCheck();
+    }, 8000); // Страховочный сброс через 8 сек
+
     this.socketService.updateAuditComment(auditId, this.commentDraft());
   }
   // Создание аудита
