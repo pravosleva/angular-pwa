@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { AutoparkUserResponse } from '../pages/autopark/garage/garage'; // Корректируйте путь по необходимости
+import { AutoparkUserResponse } from '~/pages/autopark/garage/garage'; // Корректируйте путь по необходимости
 
 @Injectable({
   providedIn: 'root' // Синглтон-сервис, доступный по всему приложению

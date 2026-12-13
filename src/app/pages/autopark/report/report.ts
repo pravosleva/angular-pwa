@@ -7,7 +7,7 @@ import { of, combineLatest } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, switchMap, tap, startWith } from 'rxjs/operators';
 import { UICarProcess } from '../car-details/car-details';
 import { RouterLink } from '@angular/router';
-import { AuthService } from '../../../services/auth.service';
+import { AuthService } from '~/services/auth.service';
 
 export interface IReportBookmark {
   id: string;

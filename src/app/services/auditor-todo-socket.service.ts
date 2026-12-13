@@ -1,6 +1,6 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { io, Socket } from 'socket.io-client';
-import { API_BASE_URL } from '../core/config/api.token';
+import { API_BASE_URL } from '~/core/config/api.token';
 import {
   ITodo,
   ITodoItem,
@@ -8,7 +8,7 @@ import {
   ETodoStatus,
   ETodoSocketIncoming,
   ETodoSocketOutgoing,
-} from '../pages/auditor-todo/auditor-todo.types';
+} from '~/pages/auditor-todo/auditor-todo.types';
 
 @Injectable({
   providedIn: 'root',

@@ -11,8 +11,8 @@ import {
   // CarProject,
   CarItem,
 } from '../garage/garage';
-import { AutoparkStoreService } from '../../../services/autopark-store.service';
-import { AutoResizeDirective } from '../../../shared/directives/auto-resize.directive';
+import { AutoparkStoreService } from '~/services/autopark-store.service';
+import { AutoResizeDirective } from '~/shared/directives/auto-resize.directive';
 
 /**
  * Расширенные интерфейсы для UI-отображения прогресса износа/сервиса

@@ -6,7 +6,7 @@ import { HttpClient } from '@angular/common/http';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { of, combineLatest } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, finalize, map, startWith, switchMap, tap } from 'rxjs/operators';
-import { AutoparkStoreService } from '../../../services/autopark-store.service';
+import { AutoparkStoreService } from '~/services/autopark-store.service';
 
 /**
  * Строгие интерфейсы данных на основе реального ответа API check-user

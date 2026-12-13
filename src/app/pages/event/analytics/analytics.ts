@@ -1,6 +1,5 @@
 import { Component, signal, computed, OnInit, input, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IEventTemplate, IEventLog } from '../interfaces';
 interface IChartPoint {

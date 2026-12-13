@@ -8,7 +8,7 @@ import {
   effect,
   HostListener,
 } from '@angular/core';
-import { SeasonalService, TSnowIntensity } from '../../../services/seasonal.service';
+import { SeasonalService, TSnowIntensity } from '~/services/seasonal.service';
 
 interface ISnowflake {
   x: number;

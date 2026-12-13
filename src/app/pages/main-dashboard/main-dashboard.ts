@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { IAuditRoomBookmark, IAuditItemBookmark } from '../audit-list/audit.types';
 import { IReportBookmark } from '../autopark/report/report';
-import { SeasonalService } from '../../services/seasonal.service';
+import { SeasonalService } from '~/services/seasonal.service';
 
 @Component({
   selector: 'app-main-dashboard',

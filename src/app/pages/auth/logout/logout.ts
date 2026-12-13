@@ -1,52 +1,79 @@
 import { Component, OnInit, signal, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, ActivatedRoute } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
-import { of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
-
-interface LogoutResponse {
-  ok: boolean;
-  message?: string;
-}
+import { Router, ActivatedRoute, RouterLink } from '@angular/router';
+import { AuthService } from '~/services/auth.service';
+import { AutoparkStoreService } from '~/services/autopark-store.service';
 
 @Component({
   selector: 'app-logout',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   template: `
     <div class="flex flex-col justify-center items-center min-h-screen bg-neutral-950 font-sans p-4 text-white">
-      <div class="w-full max-w-xs bg-neutral-900 border border-neutral-800 rounded-2xl p-6 shadow-xl text-center space-y-4">
+      <div class="w-full max-w-xs space-y-3">
 
-        <h3 class="text-lg font-bold tracking-tight text-neutral-100">Завершение сессии</h3>
+        <!-- Верхняя навигация для выхода со страницы в любой момент -->
+        <div class="flex items-center justify-between px-1">
+          <a routerLink="/"
+            class="text-xs font-mono text-neutral-400 hover:text-blue-400 transition-colors">
+            ← На главную
+          </a>
+        </div>
 
-        @if (isLoading()) {
-          <div class="space-y-3 py-4">
-            <div class="animate-spin inline-block w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full"></div>
-            <p class="text-xs text-neutral-400 font-mono">📡 Деавторизация на сервере рантайма...</p>
-          </div>
-        }
+        <div class="w-full bg-neutral-900 border border-neutral-800 rounded-2xl p-6 shadow-xl text-center space-y-4">
 
-        @if (errorMessage()) {
-          <div class="space-y-4 py-2">
-            <div class="p-3 bg-red-950/50 border border-red-900/50 rounded-xl text-xs text-red-400 font-mono flex items-center gap-2 text-left">
-              <span>⚠️</span> <span>{{ errorMessage() }}</span>
+          <h3 class="text-lg font-bold tracking-tight text-neutral-100">Завершение сессии</h3>
+
+          @if (isLoading()) {
+            <div class="space-y-3 py-4 animate-fade-in">
+              <div class="animate-spin inline-block w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full"></div>
+              <p class="text-xs text-neutral-400 font-mono">📡 Деавторизация на сервере рантайма...</p>
             </div>
+          }
 
-            <button
-              (click)="fallbackNavigation()"
-              class="w-full p-2 bg-neutral-800 hover:bg-neutral-700 text-xs font-mono rounded-xl transition-colors"
-            >
-              Вернуться назад
-            </button>
-          </div>
-        }
+          @if (errorMessage(); as err) {
+            <div class="space-y-3 py-2 animate-fade-in">
+              <div class="p-3 bg-red-950/50 border border-red-900/50 rounded-xl text-xs text-red-400 font-mono flex items-start gap-2 text-left">
+                <span>⚠️</span>
+                <span class="leading-relaxed break-words">{{ err }}</span>
+              </div>
+
+              <div class="space-y-2 pt-1">
+                <button
+                  type="button"
+                  (click)="runLogoutProcedure()"
+                  class="btn btn-blue w-full"
+                >
+                  🔄 Повторить выход
+                </button>
+
+                <button
+                  type="button"
+                  (click)="fallbackNavigation()"
+                  class="btn btn-ghost w-full"
+                >
+                  Продолжить без выхода →
+                </button>
+
+                <a
+                  routerLink="/"
+                  class="btn btn-danger-ghost w-full font-normal"
+                >
+                  На главную
+                </a>
+              </div>
+            </div>
+          }
+
+        </div>
+
       </div>
     </div>
   `
 })
 export class LogoutComponent implements OnInit {
-  private readonly http = inject(HttpClient);
+  private readonly authService = inject(AuthService);
+  private readonly store = inject(AutoparkStoreService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
@@ -64,24 +91,18 @@ export class LogoutComponent implements OnInit {
     this.runLogoutProcedure();
   }
 
-  private runLogoutProcedure(): void {
-    const apiUrl = 'https://pravosleva.pro/express-helper/pravosleva-bot-2021/autopark-2022/logout';
+  public runLogoutProcedure(): void {
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
 
-    this.http.post<LogoutResponse>(apiUrl, {}, { withCredentials: true }).pipe(
-      catchError((err) => {
-        console.error('🚨 [Logout Net Error]: Ошибка сети при выходе:', err);
-        this.errorMessage.set('Не удалось связаться с сервером для безопасного выхода.');
-        this.isLoading.set(false);
-        return of({ ok: false });
-      })
-    ).subscribe({
+    this.authService.logout().subscribe({
       next: (res) => {
+        this.isLoading.set(false);
         if (res && res.ok === true) {
-          this.isLoading.set(false);
+          this.store.clearCache(); // Очищаем локальный кэш гаража при выходе
           this.fallbackNavigation();
         } else {
-          this.isLoading.set(false);
-          this.errorMessage.set((res as LogoutResponse)?.message || 'Сервер отклонил запрос на выход.');
+          this.errorMessage.set(res?.message || 'Сервер отклонил запрос на выход.');
         }
       }
     });
@@ -101,7 +122,7 @@ export class LogoutComponent implements OnInit {
     delete currentQueryParams['success'];
 
     this.router.navigate(segments.length ? segments : [''], {
-      queryParams: currentQueryParams, // Прокидываем chat_id дальше!
+      queryParams: currentQueryParams,
     }).catch((err) => {
       console.error('🚨 [Logout Router Error]:', err);
       this.router.navigate(['']);

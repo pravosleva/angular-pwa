@@ -2,15 +2,9 @@ import { Component, signal, computed, inject, OnInit } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute, RouterLink } from '@angular/router';
-import { HttpClient } from '@angular/common/http';
 import { of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { AuthService } from '../../../services/auth.service';
-
-interface LoginResponse {
-  ok: boolean;
-  message?: string;
-}
+import { AuthService } from '~/services/auth.service';
 
 @Component({
   selector: 'app-login',
@@ -74,6 +68,7 @@ interface LoginResponse {
                   placeholder="••••"
                   [ngModel]="pinCode()"
                   (ngModelChange)="onPinChange($event)"
+                  (keyup.enter)="submitPassword()"
                   [disabled]="isLoading() || isChatIdMissing()"
                   class="w-full text-center text-2xl tracking-widest p-3 bg-neutral-950 border border-neutral-800 rounded-xl focus:outline-none focus:border-blue-500 font-mono transition-colors disabled:opacity-40 text-white"
                 />
@@ -81,8 +76,8 @@ interface LoginResponse {
 
               <!-- Вывод системных ошибок рантайма -->
               @if (errorMessage()) {
-                <div class="p-3 bg-red-950/50 border border-red-900/50 rounded-xl text-xs text-red-400 font-mono flex items-center gap-2">
-                  <span>⚠️</span> <span>{{ errorMessage() }}</span>
+                <div class="p-3 bg-red-950/50 border border-red-900/50 rounded-xl text-xs text-red-400 font-mono flex items-start gap-2">
+                  <span>⚠️</span> <span class="break-words">{{ errorMessage() }}</span>
                 </div>
               }
 
@@ -90,7 +85,7 @@ interface LoginResponse {
               <button
                 (click)="submitPassword()"
                 [disabled]="!isFormValid() || isLoading() || isChatIdMissing()"
-                class="w-full p-3 bg-blue-600 hover:bg-blue-500 disabled:bg-neutral-800 disabled:text-neutral-500 font-medium rounded-xl text-sm tracking-wide font-mono transition-colors active:scale-[0.98] disabled:active:scale-100 cursor-pointer disabled:cursor-not-allowed flex justify-center items-center"
+                class="btn btn-blue w-full"
               >
                 @if (isLoading()) {
                   <span class="animate-pulse">📡 Проверка ПИН-кода...</span>
@@ -102,7 +97,7 @@ interface LoginResponse {
               <!-- Быстрый переход в публичный режим AuditList, если шли туда -->
               @if (publicAuditRoute(); as pubRoute) {
                 <a [routerLink]="pubRoute"
-                  class="w-full p-2.5 bg-neutral-950 hover:bg-neutral-850 border border-neutral-800 rounded-xl text-xs font-mono text-emerald-400 hover:text-emerald-300 transition-colors flex justify-center items-center">
+                  class="btn btn-ghost w-full text-emerald-400 hover:text-emerald-300">
                   📋 Открыть публичный AuditList →
                 </a>
               }
@@ -120,7 +115,6 @@ interface LoginResponse {
   styles: []
 })
 export class LoginComponent implements OnInit {
-  private readonly http = inject(HttpClient);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -201,26 +195,23 @@ export class LoginComponent implements OnInit {
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
-    const apiUrl = 'https://pravosleva.pro';
-    const body = {
-      chat_id: this.targetChatId().trim(),
-      password: this.pinCode()
-    };
+    const chatId = this.targetChatId().trim();
+    const pin = this.pinCode().trim();
 
-    this.http.post<LoginResponse>(apiUrl, body, { withCredentials: true }).pipe(
+    this.authService.checkPassword(chatId, pin).pipe(
       catchError((err) => {
         console.error('🚨 [Login Net Error]:', err);
-        this.errorMessage.set('Не удалось связаться с сервером авторизации.');
-        this.isLoading.set(false);
-        return of({ ok: false });
+        const msg = err?.error?.message || err?.message || 'Не удалось связаться с сервером авторизации.';
+        return of({ ok: false, message: msg });
       })
     ).subscribe({
       next: (res) => {
         if (res && res.ok === true) {
+          localStorage.setItem('last_detected_chat_id', chatId);
           this.navigateToTarget();
         } else {
           this.isLoading.set(false);
-          this.errorMessage.set((res as LoginResponse)?.message || 'Неверный 4-значный ПИН-код.');
+          this.errorMessage.set(res?.message || 'Неверный 4-значный ПИН-код.');
         }
       }
     });

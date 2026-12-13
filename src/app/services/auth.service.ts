@@ -2,9 +2,14 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
-import { API_BASE_URL } from '../core/config/api.token';
+import { API_BASE_URL } from '~/core/config/api.token';
 
 interface LoginResponse {
+  ok: boolean;
+  message?: string;
+}
+
+export interface AuthResponse {
   ok: boolean;
   message?: string;
 }
@@ -49,6 +54,25 @@ export class AuthService {
       url,
       { chat_id: chatId, password: pin },
       { withCredentials: true }
+    );
+  }
+
+  /**
+   * Завершение сессии (сброс JWT-куки на сервере)
+   */
+  public logout(): Observable<AuthResponse> {
+    const url = `${this.baseUrl}/express-helper/pravosleva-bot-2021/autopark-2022/logout`;
+
+    return this.http.post<AuthResponse>(
+      url,
+      {},
+      { withCredentials: true }
+    ).pipe(
+      catchError((err) => {
+        console.error('🚨 [Auth Service Logout Error]:', err);
+        const msg = err?.error?.message || err?.message || 'Не удалось связаться с сервером для безопасного выхода.';
+        return of({ ok: false, message: msg });
+      })
     );
   }
 }

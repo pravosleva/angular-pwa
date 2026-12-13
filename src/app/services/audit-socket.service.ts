@@ -2,7 +2,7 @@ import { Injectable, inject, signal, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { io, Socket } from 'socket.io-client';
 import { firstValueFrom, timeout } from 'rxjs';
-import { API_BASE_URL } from '../core/config/api.token';
+import { API_BASE_URL } from '~/core/config/api.token';
 import {
   TAudit,
   IJob,
@@ -11,7 +11,7 @@ import {
   EAuditSocketIncoming,
   EAuditSocketOutgoing,
   TAuditTemplateVariant,
-} from '../pages/audit-list/audit.types';
+} from '~/pages/audit-list/audit.types';
 
 @Injectable({
   providedIn: 'root',

@@ -2,13 +2,13 @@ import { Component, OnInit, OnDestroy, inject, input, signal, computed, effect }
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { AuditorTodoSocketService } from '../../../services/auditor-todo-socket.service';
+import { AuditorTodoSocketService } from '~/services/auditor-todo-socket.service';
 import {
   ITodo,
   ETodoStatus,
   TODO_STATUS_LABELS,
 } from '../auditor-todo.types';
-import { AutoResizeDirective } from '../../../shared/directives/auto-resize.directive';
+import { AutoResizeDirective } from '~/shared/directives/auto-resize.directive';
 
 @Component({
   selector: 'app-auditor-todo-view',
