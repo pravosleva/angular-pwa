@@ -231,6 +231,35 @@ export class AuditPrivateViewComponent implements OnDestroy {
     });
   }
 
+    // Множество ID задач, которые сейчас удаляются (ожидают ответа сервера)
+  public readonly deletingJobIds = signal<Set<string>>(new Set());
+
+  public isJobDeleting(jobId: string): boolean {
+    return this.deletingJobIds().has(jobId);
+  }
+
+  public deleteJob(auditId: string, jobId: string, jobName: string): void {
+    if (this.isJobDeleting(jobId)) return;
+    if (!confirm(`Удалить задачу "${jobName}"?`)) return;
+
+    this.deletingJobIds.update((prev) => {
+      const next = new Set(prev);
+      next.add(jobId);
+      return next;
+    });
+
+    // Страховочный сброс через 10 сек на случай обрыва связи
+    setTimeout(() => {
+      this.deletingJobIds.update((prev) => {
+        const next = new Set(prev);
+        next.delete(jobId);
+        return next;
+      });
+    }, 10000);
+
+    this.socketService.removeJob(auditId, jobId);
+  }
+
   public isAuditBookmarked(auditId: string): boolean {
     const chatId = this.tg_chat_id();
     return this.itemBookmarks().some((b) => b.tg_chat_id === chatId && b.auditId === auditId);
@@ -414,10 +443,7 @@ export class AuditPrivateViewComponent implements OnDestroy {
     this.socketService.addJob(auditId, this.newJobName);
     this.newJobName = '';
   }
-  public deleteJob(auditId: string, jobId: string, jobName: string): void {
-    if (!confirm(`Удалить задачу "${jobName}"?`)) return;
-    this.socketService.removeJob(auditId, jobId);
-  }
+
   public toggleSubjobInput(jobId: string): void {
     this.newSubjobName = '';
     this.activeSubjobInputJobId.update((prev) => (prev === jobId ? null : jobId));
