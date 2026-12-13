@@ -170,9 +170,9 @@
                   </div>
                 </div>
 
-                <!-- Комментарий аудита в виде цитаты -->
+                <!-- Комментарий аудита в виде цитаты с серым бордером -->
                 @if (audit.comment?.trim()) {
-                <blockquote class="pl-3 pr-2.5 py-2 bg-neutral-950/60 border-l-4 border-l-emerald-500/70 rounded-r-xl text-xs font-mono text-neutral-300 leading-relaxed whitespace-pre-wrap break-words">
+                <blockquote class="pl-3 pr-2.5 py-2 bg-neutral-950/60 border-l-4 border-l-neutral-700 rounded-r-xl text-xs font-mono text-neutral-300 leading-relaxed whitespace-pre-wrap break-words">
                   {{ audit.comment }}
                 </blockquote>
                 }
@@ -281,22 +281,22 @@
                 Чек-лист работ ({{ audit.jobs.length }})
               </div>
 
-              <!-- Выделенный тулбар синхронизации/догрузки пунктов из шаблона -->
-              <div class="p-3.5 sm:p-4 bg-gradient-to-r from-emerald-950/35 via-neutral-950 to-neutral-950 border border-emerald-800/40 border-l-4 border-l-emerald-500 rounded-3xl flex flex-col gap-3 shadow-md">
+              <!-- Выделенный тулбар синхронизации/догрузки пунктов из шаблона (жёлтый акцент) -->
+              <div class="p-3.5 sm:p-4 bg-gradient-to-r from-amber-950/35 via-neutral-950 to-neutral-950 border border-amber-800/40 border-l-4 border-l-amber-500 rounded-3xl flex flex-col gap-3 shadow-md">
                 <!-- Верхняя часть: Иконка + Заголовок и описание на всю ширину -->
                 <div class="flex items-start gap-3">
-                  <div class="w-8 h-8 rounded-lg bg-emerald-950/70 border border-emerald-700/40 flex items-center justify-center text-sm shrink-0 mt-0.5">
+                  <div class="w-8 h-8 rounded-lg bg-amber-950/70 border border-amber-700/40 flex items-center justify-center text-sm shrink-0 mt-0.5">
                     📥
                   </div>
                   <div class="min-w-0 flex-1">
-                    <div class="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-300">
+                    <div class="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-300">
                       Синхронизация шаблона
                     </div>
                     <div class="text-[11px] font-mono text-neutral-400 leading-relaxed mt-0.5">
                       Подтянуть недостающие пункты без потери прогресса
                     </div>
                     @if (syncFeedbackMessage(); as msg) {
-                    <div class="text-[11px] font-mono font-bold text-emerald-400 mt-1.5 animate-fade-in">
+                    <div class="text-[11px] font-mono font-bold text-amber-400 mt-1.5 animate-fade-in">
                       ✓ {{ msg }}
                     </div>
                     }
@@ -304,10 +304,10 @@
                 </div>
 
                 <!-- Нижняя часть: Селект + Кнопка -->
-                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2.5 border-t border-emerald-900/30 w-full">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2.5 border-t border-amber-900/30 w-full">
                   <select [(ngModel)]="syncVariant"
                     [disabled]="isSyncingTemplate()"
-                    class="w-full flex-1 min-w-0 h-9 bg-neutral-900 border border-emerald-900/50 focus:border-emerald-500 pl-3 rounded-xl text-xs font-mono text-neutral-100 focus:outline-none cursor-pointer truncate">
+                    class="w-full flex-1 min-w-0 h-9 bg-neutral-900 border border-amber-900/50 focus:border-amber-500 pl-3 rounded-xl text-xs font-mono text-neutral-100 focus:outline-none cursor-pointer truncate">
                     @for (opt of syncableTemplateOptions; track opt.value) {
                     <option [value]="opt.value">{{ opt.label }}</option>
                     }
@@ -316,7 +316,7 @@
                   <button (click)="handleSyncTemplate(audit)"
                     [disabled]="isSyncingTemplate() || !socketService.isConnected()"
                     title="Загрузить недостающие задачи из выбранного шаблона"
-                    class="h-9 px-3.5 bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/50 disabled:opacity-40 rounded-xl text-xs font-mono font-bold text-emerald-300 transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0 shadow-sm">
+                    class="h-9 px-3.5 bg-amber-600/25 hover:bg-amber-600/40 border border-amber-500/50 disabled:opacity-40 rounded-xl text-xs font-mono font-bold text-amber-300 transition-all active:scale-95 flex items-center justify-center gap-1.5 shrink-0 shadow-sm">
                     <span [class.animate-spin]="isSyncingTemplate()">{{ isSyncingTemplate() ? '⏳' : '🔄' }}</span>
                     <span>Смержить</span>
                   </button>
