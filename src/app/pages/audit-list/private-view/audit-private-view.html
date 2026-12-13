@@ -392,7 +392,7 @@
                 <!-- Свёрнутый вид для задач с subjobs: тонкий прогресс-бар + процент -->
                 @if (hasSubjobs && !isExpanded) {
                 <div (click)="toggleJobExpand(job.id, $event)"
-                  class="pl-5 flex items-center gap-2 cursor-pointer group">
+                  class="pl-2 flex items-center gap-2 cursor-pointer group">
                   <div class="flex-1 h-1 bg-neutral-900 rounded-full overflow-hidden border border-neutral-800">
                     <div class="h-full transition-all duration-300 rounded-full"
                       [style.width.%]="subStats.percent"
@@ -408,7 +408,7 @@
 
                 <!-- Инпут добавления новой подзадачи -->
                 @if (isAddingSubjob) {
-                <div class="pl-4 flex gap-1.5">
+                <div class="pl-0 flex gap-1.5">
                   <input type="text"
                     [(ngModel)]="newSubjobName"
                     (keyup.enter)="submitNewSubjob(audit.id, job.id)"
