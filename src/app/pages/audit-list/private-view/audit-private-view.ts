@@ -183,6 +183,17 @@ export class AuditPrivateViewComponent implements OnDestroy {
   public readonly activeSubjobInputJobId = signal<string | null>(null);
   public newSubjobName = '';
 
+  // Отображение процесса создания в списке после закрытия модалки (пока ждём ответ сокета)
+  public readonly pendingAuditName = signal<string | null>(null);
+  private pendingAuditTimeout: ReturnType<typeof setTimeout> | null = null;
+
+  // Множество ID аудитов, которые сейчас удаляются (ожидают ответа сервера)
+  public readonly deletingAuditIds = signal<Set<string>>(new Set());
+
+  public isAuditDeleting(auditId: string): boolean {
+    return this.deletingAuditIds().has(auditId);
+  }
+
   constructor() {
     effect(() => {
       const chatId = this.tg_chat_id();
@@ -202,6 +213,22 @@ export class AuditPrivateViewComponent implements OnDestroy {
     //     window.scrollTo({ top: 0, behavior: 'smooth' });
     //   }
     // });
+
+    // Автоматически убираем скелетон и открываем созданный аудит, как только он пришёл с сервера
+    effect(() => {
+      const pendingName = this.pendingAuditName();
+      if (!pendingName) return;
+
+      const createdAudit = this.socketService
+        .audits()
+        .find((a) => a.name.trim().toLowerCase() === pendingName.trim().toLowerCase());
+
+      if (createdAudit) {
+        this.pendingAuditName.set(null);
+        if (this.pendingAuditTimeout) clearTimeout(this.pendingAuditTimeout);
+        this.selectAudit(createdAudit.id); // <--- Автоматически открываем новый аудит
+      }
+    });
   }
 
   public isAuditBookmarked(auditId: string): boolean {
@@ -233,6 +260,9 @@ export class AuditPrivateViewComponent implements OnDestroy {
   }
   public selectAudit(id: string | null): void {
     if (id) {
+      // Не открываем карточку, если она сейчас в процессе удаления
+      if (this.isAuditDeleting(id)) return;
+
       // Если открываем аудит впервые (а не переключаемся между ними на десктопе)
       if (!this.selectedAuditId()) {
         this.savedListScrollY = window.scrollY;
@@ -300,24 +330,41 @@ export class AuditPrivateViewComponent implements OnDestroy {
     this.isCreateModalOpen.set(true);
   }
   public closeCreateModal(): void {
+    if (this.isCreating()) return; // Не закрываем во время загрузки шаблона
     this.isCreateModalOpen.set(false);
   }
+
   public async submitCreateAudit(): Promise<void> {
-    if (!this.createName.trim() || this.isCreating()) return;
+    const trimmedName = this.createName.trim();
+    if (!trimmedName || this.isCreating()) return;
+
     this.isCreating.set(true);
     this.socketService.errorMessage.set(null);
+    this.cdr.markForCheck();
 
     const isSuccess = await this.socketService.createAudit(
-      this.createName,
+      trimmedName,
       this.createDesc,
       this.selectedTemplateVariant
     );
 
     this.isCreating.set(false);
+
     if (isSuccess) {
-      this.closeCreateModal();
+      // Показываем карточку-скелетон в топе списка, пока сокет сохраняет аудит на сервере
+      this.pendingAuditName.set(trimmedName);
+      if (this.pendingAuditTimeout) clearTimeout(this.pendingAuditTimeout);
+      this.pendingAuditTimeout = setTimeout(() => {
+        this.pendingAuditName.set(null);
+        this.cdr.markForCheck();
+      }, 10000); // Страховочный сброс через 10 сек
+
+      this.isCreateModalOpen.set(false);
     }
+
+    this.cdr.markForCheck();
   }
+
   // Редактирование аудита
   public openEditModal(audit: TAudit): void {
     this.editAuditId = audit.id;
@@ -334,8 +381,29 @@ export class AuditPrivateViewComponent implements OnDestroy {
     this.closeEditModal();
   }
   public deleteAudit(audit: TAudit): void {
+    if (this.isAuditDeleting(audit.id)) return;
     if (!confirm(`Удалить аудит "${audit.name}"?`)) return;
+
+    // 1. Помечаем аудит как удаляемый (визуально подсвечиваем в списке)
+    this.deletingAuditIds.update((prev) => {
+      const next = new Set(prev);
+      next.add(audit.id);
+      return next;
+    });
+
+    // Страховочный сброс через 10 сек, если сокет не ответил
+    setTimeout(() => {
+      this.deletingAuditIds.update((prev) => {
+        const next = new Set(prev);
+        next.delete(audit.id);
+        return next;
+      });
+    }, 10000);
+
+    // 2. Отправляем команду удаления на сервер
     this.socketService.removeAudit(audit.id);
+
+    // 3. Если аудит был открыт в правой колонке — возвращаемся к списку, чтобы видеть прогресс удаления
     if (this.selectedAuditId() === audit.id) {
       this.selectAudit(null);
     }
