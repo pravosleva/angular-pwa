@@ -282,7 +282,7 @@
               </div>
 
               <!-- Выделенный тулбар синхронизации/догрузки пунктов из шаблона -->
-              <div class="p-3.5 sm:p-4 bg-gradient-to-r from-emerald-950/35 via-neutral-950 to-neutral-950 border border-emerald-800/40 border-l-4 border-l-emerald-500 rounded-xl flex flex-col gap-3 shadow-md">
+              <div class="p-3.5 sm:p-4 bg-gradient-to-r from-emerald-950/35 via-neutral-950 to-neutral-950 border border-emerald-800/40 border-l-4 border-l-emerald-500 rounded-3xl flex flex-col gap-3 shadow-md">
                 <!-- Верхняя часть: Иконка + Заголовок и описание на всю ширину -->
                 <div class="flex items-start gap-3">
                   <div class="w-8 h-8 rounded-lg bg-emerald-950/70 border border-emerald-700/40 flex items-center justify-center text-sm shrink-0 mt-0.5">
@@ -332,76 +332,68 @@
               @let isNewJob = socketService.isRecentlyAdded(audit.id, job.name);
               @let isJobDel = isJobDeleting(job.id);
 
-              <div class="p-3.5 border rounded-xl space-y-2.5 transition-all duration-500"
+              <div class="p-3 border rounded-3xl space-y-2 transition-all duration-500"
                 [ngClass]="{
                   'bg-red-950/25 border-red-500/50 opacity-75 pointer-events-none animate-pulse': isJobDel,
                   'bg-emerald-950/35 border-emerald-500/60 ring-1 ring-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.12)]': !isJobDel && isNewJob,
-                  'bg-neutral-950 border-neutral-850': !isJobDel && !isNewJob
+                  'bg-neutral-950 border-neutral-800/80': !isJobDel && !isNewJob
                 }">
-                <!-- Верхняя строка: Статус задачи + Название + Кнопки действий -->
+
+                <!-- Верхняя строка: Статус задачи + Название + Компактные кнопки -->
                 <div class="flex items-start justify-between gap-2">
                   <div (click)="handleJobLabelClick(audit.id, job)"
-                    class="flex items-start gap-2.5 cursor-pointer select-none flex-1 min-w-0 group">
-                    <span class="text-sm leading-none mt-0.5 transition-transform group-active:scale-90">
+                    class="flex items-start gap-2 cursor-pointer select-none flex-1 min-w-0 group pt-0.5">
+                    <span class="text-xs leading-none mt-0.5 transition-transform group-active:scale-90 shrink-0">
                       @if (isJobDel) {
-                        <span class="inline-block w-3.5 h-3.5 border-2 border-red-400 border-t-transparent rounded-full animate-spin"></span>
-                      } @else {
-                        @switch (job.status) {
-                          @case (EJobStatus.IS_DONE) { ✅ }
-                          @case (EJobStatus.IS_NOT_AVAILABLE) { ⛔ }
-                          @default { ⏳ }
-                        }
+                        <span class="inline-block w-3 h-3 border-2 border-red-400 border-t-transparent rounded-full animate-spin"></span>
                       }
                     </span>
                     <div class="min-w-0 flex-1">
-                      <div class="text-xs font-bold transition-colors leading-snug"
+                      <div class="text-sm font-bold transition-colors leading-snug"
                         [ngClass]="isJobDel ? 'text-red-300 line-through' : (job.status === EJobStatus.IS_DONE ? 'text-neutral-500 line-through' : 'text-neutral-200 group-hover:text-white')">
                         {{ job.name }}
                       </div>
                       @if (isJobDel) {
-                      <div class="text-[11px] font-mono text-red-400 mt-0.5">Удаление задачи...</div>
+                      <div class="text-[10px] font-mono text-red-400 mt-0.5">Удаление задачи...</div>
                       } @else if (job.description) {
-                      <div class="text-[11px] text-neutral-500 mt-0.5">{{ job.description }}</div>
+                      <div class="text-[11px] text-neutral-500 mt-0.5 leading-tight">{{ job.description }}</div>
                       }
                     </div>
                   </div>
 
-                  <!-- Действия над задачей (крупные кнопки 32x32) -->
-                  <div class="flex items-center gap-1.5 shrink-0">
-                    <!-- Кнопка разворачивания/сворачивания (показывается, если есть subjobs) -->
+                  <!-- Компактные действия над задачей -->
+                  <div class="flex items-center gap-1 shrink-0">
                     @if (hasSubjobs) {
                     <button (click)="toggleJobExpand(job.id, $event)"
                       [title]="isExpanded ? 'Свернуть подзадачи' : 'Развернуть подзадачи'"
-                      class="h-8 px-2.5 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 rounded-xl text-xs font-mono text-neutral-300 transition-all active:scale-95 flex items-center gap-1">
+                      class="h-7 px-2.5 bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 rounded-full text-[11px] font-mono text-neutral-300 transition-all active:scale-95 flex items-center gap-1">
                       <span>{{ subStats.done }}/{{ subStats.total }}</span>
-                      <span class="text-[10px] transition-transform duration-200" [class.rotate-180]="isExpanded">▼</span>
+                      <span class="text-[9px] transition-transform duration-200" [class.rotate-180]="isExpanded">▼</span>
                     </button>
                     }
 
-                    <!-- Кнопка добавления подзадачи -->
                     <button (click)="toggleSubjobInput(job.id)"
                       [title]="isAddingSubjob ? 'Отменить добавление' : 'Добавить подзадачу'"
-                      class="h-8 px-2.5 border rounded-xl text-xs font-mono font-bold transition-all active:scale-95 flex items-center justify-center"
+                      class="h-7 px-2.5 border rounded-full text-[11px] font-mono font-bold transition-all active:scale-95 flex items-center justify-center"
                       [ngClass]="isAddingSubjob
                         ? 'bg-neutral-800 border-neutral-600 text-neutral-200'
                         : 'bg-neutral-900 hover:bg-neutral-800 border-neutral-800 text-neutral-300 hover:text-emerald-400'">
                       {{ isAddingSubjob ? '✕' : '+п/з' }}
                     </button>
 
-                    <!-- Кнопка удаления задачи -->
                     <button (click)="deleteJob(audit.id, job.id, job.name)"
                       title="Удалить задачу"
-                      class="w-8 h-8 bg-neutral-900 hover:bg-red-950/40 border border-neutral-800 hover:border-red-900/50 rounded-xl text-sm transition-all active:scale-95 flex items-center justify-center">
+                      class="w-7 h-7 bg-neutral-900 hover:bg-red-950/40 border border-neutral-800 hover:border-red-900/50 rounded-full text-xs transition-all active:scale-95 flex items-center justify-center">
                       🗑️
                     </button>
                   </div>
                 </div>
 
-                <!-- Свёрнутый вид для задач с subjobs: Прогресс-бар + процент -->
+                <!-- Свёрнутый вид для задач с subjobs: тонкий прогресс-бар + процент -->
                 @if (hasSubjobs && !isExpanded) {
                 <div (click)="toggleJobExpand(job.id, $event)"
-                  class="pl-6 flex items-center gap-2.5 cursor-pointer group pt-0.5">
-                  <div class="flex-1 h-1.5 bg-neutral-900 rounded-full overflow-hidden border border-neutral-800">
+                  class="pl-5 flex items-center gap-2 cursor-pointer group">
+                  <div class="flex-1 h-1 bg-neutral-900 rounded-full overflow-hidden border border-neutral-800">
                     <div class="h-full transition-all duration-300 rounded-full"
                       [style.width.%]="subStats.percent"
                       [ngClass]="subStats.percent === 100 ? 'bg-emerald-500' : 'bg-blue-500'">
@@ -414,41 +406,41 @@
                 </div>
                 }
 
-                <!-- Инпут добавления новой подзадачи (при открытии автоматически показывается) -->
+                <!-- Инпут добавления новой подзадачи -->
                 @if (isAddingSubjob) {
-                <div class="pl-6 flex gap-1.5 pt-1">
+                <div class="pl-4 flex gap-1.5">
                   <input type="text"
                     [(ngModel)]="newSubjobName"
                     (keyup.enter)="submitNewSubjob(audit.id, job.id)"
                     placeholder="Название подзадачи..."
-                    class="flex-1 bg-neutral-900 border border-neutral-800 px-3 py-2 rounded-xl text-xs focus:outline-none focus:border-emerald-500 font-mono text-white" />
+                    class="flex-1 h-8 bg-neutral-900 border border-neutral-800 px-3 rounded-full text-xs focus:outline-none focus:border-emerald-500 font-mono text-white" />
                   <button (click)="submitNewSubjob(audit.id, job.id)" [disabled]="!newSubjobName.trim()"
-                    class="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 rounded-xl text-xs font-mono font-bold text-white">
+                    class="h-8 px-3.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 rounded-full text-xs font-mono font-bold text-white">
                     ОК
                   </button>
                 </div>
                 }
 
-                <!-- Развёрнутый список подзадач (Subjobs) -->
+                <!-- Развёрнутый список подзадач (без левого серого бордера) -->
                 @if (hasSubjobs && isExpanded) {
-                <div class="pl-4 sm:pl-6 space-y-1.5 border-l-2 border-neutral-800 ml-1.5 pt-1 animate-fade-in">
+                <div class="space-y-0.5 pt-0.5 animate-fade-in">
                   @for (sub of job.subjobs; track sub.id) {
                   @let isSubDone = sub.status === ESubjobStatus.IS_DONE;
                   @let isNewSub = socketService.isRecentlyAdded(audit.id, sub.name);
 
                   <div (click)="socketService.toggleSubjobDone(audit.id, job.id, sub.id)"
-                    class="flex items-start gap-2.5 text-xs sm:text-sm font-mono py-1.5 px-2.5 -mx-2 rounded-xl cursor-pointer select-none group transition-all duration-500"
+                    class="flex items-start gap-2.5 text-xs font-mono py-1.5 px-2 -mx-1 rounded-xl cursor-pointer select-none group transition-all duration-500"
                     [ngClass]="isNewSub
                       ? 'bg-emerald-950/45 ring-1 ring-emerald-500/50'
                       : 'hover:bg-neutral-900/90 active:bg-neutral-900'">
 
                     <span
-                      class="w-4 h-4 mt-[2px] rounded-[5px] border flex items-center justify-center shrink-0 transition-all"
+                      class="w-3.5 h-3.5 mt-[2px] rounded-[4px] border flex items-center justify-center shrink-0 transition-all"
                       [ngClass]="isSubDone
-                        ? 'bg-emerald-600 border-emerald-500 text-white shadow-sm'
+                        ? 'bg-emerald-600 border-emerald-500 text-white'
                         : 'bg-neutral-900 border-neutral-700 group-hover:border-emerald-500/60'">
                       @if (isSubDone) {
-                      <svg class="w-3 h-3 stroke-[3]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                      <svg class="w-2.5 h-2.5 stroke-[3]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                       </svg>
                       }
