@@ -200,6 +200,12 @@ export class AuditPrivateViewComponent implements OnDestroy {
   private commentSaveTimeout: ReturnType<typeof setTimeout> | null = null;
   private commentSavedBadgeTimeout: ReturnType<typeof setTimeout> | null = null;
 
+  public readonly isCommentExpanded = signal<boolean>(false);
+
+  public toggleCommentExpand(): void {
+    this.isCommentExpanded.update((prev) => !prev);
+  }
+
   constructor() {
     effect(() => {
       const chatId = this.tg_chat_id();

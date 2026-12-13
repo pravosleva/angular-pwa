@@ -183,20 +183,56 @@ export class AuditorTodoViewComponent implements OnInit, OnDestroy {
     });
     this.closeEditModal();
   }
+  public getStatusDot(status: ETodoStatus): string {
+    switch (status) {
+      case ETodoStatus.DANGER:
+        return '🔴';
+      case ETodoStatus.WARNING:
+        return '🟡';
+      case ETodoStatus.INFO:
+        return '🔵';
+      case ETodoStatus.SUCCESS:
+      case ETodoStatus.IS_DONE:
+        return '🟢';
+      default:
+        return '⚪';
+    }
+  }
+
   public getStatusBadgeClass(status: ETodoStatus): string {
     switch (status) {
       case ETodoStatus.DANGER:
-      return 'bg-red-950/50 border-red-800/60 text-red-400';
+        return 'bg-red-950/60 border-red-700/70 text-red-300 hover:border-red-500';
       case ETodoStatus.WARNING:
-      return 'bg-amber-950/50 border-amber-800/60 text-amber-400';
+        return 'bg-amber-950/60 border-amber-700/70 text-amber-300 hover:border-amber-500';
       case ETodoStatus.INFO:
-      return 'bg-blue-950/50 border-blue-800/60 text-blue-400';
+        return 'bg-blue-950/60 border-blue-700/70 text-blue-300 hover:border-blue-500';
       case ETodoStatus.SUCCESS:
       case ETodoStatus.IS_DONE:
-      return 'bg-emerald-950/50 border-emerald-800/60 text-emerald-400';
+        return 'bg-emerald-950/60 border-emerald-700/70 text-emerald-300 hover:border-emerald-500';
       default:
-      return 'bg-neutral-950 border-neutral-800 text-neutral-400';
+        return 'bg-neutral-900 border-neutral-700/80 text-neutral-200 hover:border-neutral-500';
     }
+  }
+
+  public selectNamespaceAndScroll(ns: string | null): void {
+    const nextValue = this.selectedNamespace() === ns ? null : ns;
+    this.selectedNamespace.set(nextValue);
+
+    // Плавный скролл страницы к началу списка
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    setTimeout(() => {
+      const targetId = nextValue ? `ns-chip-${nextValue}` : 'ns-chip-all';
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.scrollIntoView({
+          behavior: 'smooth',
+          inline: 'center',
+          block: 'nearest',
+        });
+      }
+    }, 30);
   }
 
 }

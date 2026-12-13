@@ -67,15 +67,18 @@
     </div>
     }
 
-    <!-- Панель фильтров -->
-    <div class="bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl p-3.5 md:p-4 space-y-3">
-      <!-- Поиск по тексту задач -->
+    <!-- Липкая панель поиска, категорий и фильтров (на мобилках закрепляется сверху) -->
+    <div
+      style="padding-top: calc(0.5rem + env(safe-area-inset-top, 0px));"
+      class="sticky top-0 md:static z-30 bg-neutral-950/90 md:bg-transparent backdrop-blur-md md:backdrop-blur-none border-b border-neutral-800/70 md:border-none pb-2.5 md:pb-0 px-4 md:px-0 space-y-2.5">
+
+      <!-- Строка поиска -->
       <div class="relative">
         <input type="text"
           [value]="searchQuery()"
           (input)="searchQuery.set($any($event.target).value)"
-          placeholder="Поиск по задачам, описанию или #тегу..."
-          class="w-full bg-neutral-950 border border-neutral-800 focus:border-amber-500 rounded-xl pl-8 pr-8 py-2 text-xs font-mono text-white placeholder:text-neutral-500 focus:outline-none transition-colors" />
+          placeholder="Поиск по задачам и категориям..."
+          class="w-full bg-neutral-900 border border-neutral-800 focus:border-amber-500 rounded-xl pl-8 pr-8 py-2 text-xs font-mono text-white placeholder:text-neutral-500 focus:outline-none transition-colors" />
         <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-500 text-xs">🔍</span>
         @if (searchQuery()) {
         <button (click)="searchQuery.set('')"
@@ -85,45 +88,62 @@
         }
       </div>
 
-      <!-- Фильтр по неймспейсам: карусель с snap-mandatory на мобилках и сетка с переносом на десктопе -->
-      <div class="flex items-center gap-2 overflow-x-auto md:overflow-visible md:flex-wrap snap-x snap-mandatory md:snap-none scroll-smooth pb-1.5 md:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <button (click)="selectedNamespace.set(null)"
-          class="snap-start px-4 py-2.5 rounded-xl font-mono text-xs transition-all shrink-0 border active:scale-95 cursor-pointer"
+      <!-- Фильтр по категориям (Namespaces): карусель на мобилке + flex-wrap на десктопе -->
+      @if (todoService.namespaces().length > 0) {
+      <div class="flex items-center gap-2 overflow-x-auto md:overflow-visible md:flex-wrap snap-x snap-mandatory md:snap-none scroll-pl-4 md:scroll-pl-0 scroll-smooth -mx-4 px-4 md:mx-0 md:px-0 pb-1 md:pb-0 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <button type="button"
+          id="ns-chip-all"
+          (click)="selectNamespaceAndScroll(null)"
+          class="snap-start px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-mono font-bold transition-all shrink-0 border"
           [ngClass]="selectedNamespace() === null
-            ? 'bg-amber-950/50 border-amber-500/60 text-amber-300 font-bold shadow-sm'
-            : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-neutral-200 hover:border-neutral-700'">
+            ? 'bg-amber-600/30 border-amber-500 text-amber-200 shadow-sm'
+            : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-neutral-200'">
           Все категории
         </button>
 
         @for (ns of todoService.namespaces(); track ns) {
-        <button (click)="selectedNamespace.set(selectedNamespace() === ns ? null : ns)"
-          class="snap-start px-4 py-2.5 rounded-xl font-mono text-xs transition-all shrink-0 border active:scale-95 cursor-pointer"
+        <button type="button"
+          [id]="'ns-chip-' + ns"
+          (click)="selectNamespaceAndScroll(ns)"
+          class="snap-start px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-mono font-bold transition-all shrink-0 border"
           [ngClass]="selectedNamespace() === ns
-            ? 'bg-amber-950/50 border-amber-500/60 text-amber-300 font-bold shadow-sm'
-            : 'bg-neutral-950 border-neutral-800 text-neutral-400 hover:text-neutral-200 hover:border-neutral-700'">
+            ? 'bg-amber-600/30 border-amber-500 text-amber-200 shadow-sm'
+            : 'bg-neutral-950 border-neutral-800 text-neutral-300 hover:border-neutral-700 hover:text-white'">
           #{{ ns }}
         </button>
         }
       </div>
+      }
 
-      <!-- Фильтр по статусу -->
-      <div class="flex items-center justify-between gap-2 pt-2 border-t border-neutral-800/80">
-        <select [ngModel]="selectedStatus()" (ngModelChange)="selectedStatus.set($event || null)"
-          class="bg-neutral-950 border border-neutral-800 px-2.5 py-1.5 rounded-lg text-xs font-mono text-neutral-300 focus:outline-none focus:border-amber-500">
-          <option value="">Все статусы</option>
+      <!-- Фильтр по статусу и чекбокс скрытия завершённых -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-0.5">
+        <select [ngModel]="selectedStatus()"
+          (ngModelChange)="selectedStatus.set($event)"
+          class="h-9 bg-neutral-950 border border-neutral-800 focus:border-amber-500 pl-3 rounded-xl text-xs font-mono text-neutral-200 focus:outline-none cursor-pointer">
+          <option [ngValue]="null">Все статусы</option>
           @for (st of allStatuses; track st) {
-          <option [value]="st">{{ statusLabels[st] }}</option>
+          <option [ngValue]="st">{{ statusLabels[st] }}</option>
           }
         </select>
 
-        <label class="flex items-center gap-1.5 text-[11px] font-mono text-neutral-400 cursor-pointer select-none">
+        <label class="flex items-center gap-2.5 cursor-pointer select-none group py-1">
           <input type="checkbox"
             [ngModel]="hideDone()"
             (ngModelChange)="hideDone.set($event)"
-            class="rounded border-neutral-700 bg-neutral-950 text-amber-500 focus:ring-amber-500" />
-          <span>Скрыть завершенные</span>
+            class="sr-only peer" />
+          <span class="w-4 h-4 rounded-[5px] border border-neutral-700 bg-neutral-950 peer-checked:bg-amber-600 peer-checked:border-amber-500 group-hover:border-amber-500/60 flex items-center justify-center transition-all text-white">
+            @if (hideDone()) {
+            <svg class="w-3 h-3 stroke-[3]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            }
+          </span>
+          <span class="text-xs font-mono text-neutral-300 group-hover:text-white transition-colors">
+            Скрыть завершённые
+          </span>
         </label>
       </div>
+
     </div>
 
     <!-- Лоадер или список задач -->
@@ -142,18 +162,24 @@
 
         <!-- Верхняя строка: бейдж категории + статус + кнопки -->
         <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-neutral-950 border border-neutral-800 text-neutral-400 truncate">
+          <div class="flex items-center gap-2 min-w-0 flex-wrap">
+            <button type="button"
+              (click)="selectNamespaceAndScroll(todo.namespace)"
+              title="Фильтровать по категории #{{ todo.namespace }}"
+              class="h-8 inline-flex items-center text-xs sm:text-sm font-mono font-bold px-3 rounded-lg bg-neutral-950 hover:bg-amber-950/30 border border-neutral-800 hover:border-amber-800/50 text-amber-300/90 truncate transition-colors cursor-pointer">
               #{{ todo.namespace }}
-            </span>
+            </button>
 
-            <!-- Селектор статуса -->
+
+            <!-- Выровненный капсульный селектор статуса с цветным индикатором -->
             <select [ngModel]="todo.status"
               (ngModelChange)="changeStatus(todo, $event)"
-              class="text-[10px] font-mono font-bold px-2 py-0.5 rounded border focus:outline-none cursor-pointer"
+              class="h-8 text-xs font-mono font-bold pl-3 pr-7 rounded-full border focus:outline-none cursor-pointer transition-colors"
               [ngClass]="getStatusBadgeClass(todo.status)">
               @for (st of allStatuses; track st) {
-              <option [value]="st" class="bg-neutral-900 text-neutral-200">{{ statusLabels[st] }}</option>
+              <option [value]="st" class="bg-neutral-900 text-neutral-200">
+                {{ getStatusDot(st) }} {{ statusLabels[st] }}
+              </option>
               }
             </select>
           </div>

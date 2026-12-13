@@ -130,6 +130,12 @@ export class AuditPublicViewComponent implements OnDestroy {
     }, 50);
   }
 
+  public readonly isCommentExpanded = signal<boolean>(false);
+
+  public toggleCommentExpand(): void {
+    this.isCommentExpanded.update((prev) => !prev);
+  }
+
   constructor() {
     // 1. Подключение к комнате
     effect(() => {
@@ -149,12 +155,13 @@ export class AuditPublicViewComponent implements OnDestroy {
           this.savedListScrollY = window.scrollY;
         }
         this.selectedAuditId.set(queryAuditId);
+        this.isCommentExpanded.set(false); // <--- Сбрасываем в свёрнутое состояние при открытии другого аудита
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else if (prevId) {
-        // Пользователь вернулся к списку (свайпом "Назад" или кнопкой)
         this.selectedAuditId.set(null);
+        this.isCommentExpanded.set(false);
         this.triggerHighlight(prevId);
-        this.scrollToAuditCard(prevId)
+        this.scrollToAuditCard(prevId);
       }
     }, { allowSignalWrites: true });
 
