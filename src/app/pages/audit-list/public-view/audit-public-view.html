@@ -160,8 +160,10 @@
 
         <!-- Левая колонка: Список аудитов (избранные сверху) -->
         <div class="min-w-0 space-y-2.5" [class.hidden]="selectedAudit()" [class.md:block]="selectedAudit()">
-          <!-- Строка поиска -->
-          <div class="px-4 md:px-0">
+          <!-- Липкий блок поиска и счётчика (на мобилках прилипает к верху) -->
+          <div
+            style="padding-top: calc(0.5rem + env(safe-area-inset-top, 0px));"
+            class="sticky top-0 md:static z-30 bg-neutral-950/90 md:bg-transparent backdrop-blur-md md:backdrop-blur-none border-b border-neutral-800/70 md:border-none pb-2.5 md:pb-0 px-4 md:px-0 space-y-2">
             <div class="relative">
               <input type="text"
                 [value]="searchQuery()"
@@ -176,10 +178,10 @@
               </button>
               }
             </div>
-          </div>
 
-          <div class="px-4 md:px-1 text-[10px] font-mono uppercase text-neutral-400 tracking-wider">
-            Список аудитов ({{ sortedAudits().length }})
+            <div class="px-1 text-[10px] font-mono uppercase text-neutral-400 tracking-wider">
+              Список аудитов ({{ sortedAudits().length }})
+            </div>
           </div>
 
           @for (audit of sortedAudits(); track audit.id) {
@@ -249,12 +251,14 @@
           }
         </div>
 
-        <!-- Правая колонка: Детали выбранного аудита -->
+                <!-- Правая колонка: Детали выбранного аудита -->
         @if (selectedAudit(); as audit) {
         <div class="min-w-0 bg-neutral-900 border-y md:border border-neutral-800 rounded-none md:rounded-2xl p-4 md:p-6 shadow-xl space-y-4">
 
-          <!-- Компактная липкая шапка аудита на десктопе -->
-          <div class="md:sticky md:top-0 z-20 -mx-4 px-4 py-2.5 md:-mx-6 md:px-6 md:py-3 md:-mt-4 bg-neutral-900/95 backdrop-blur-md border-b border-neutral-800 md:rounded-t-2xl space-y-2">
+          <!-- Компактная липкая шапка аудита (на мобилках и десктопе) -->
+          <div
+            style="padding-top: calc(0.625rem + env(safe-area-inset-top, 0px));"
+            class="sticky top-0 z-20 -mx-4 px-4 pb-3 -mt-4 md:-mx-6 md:px-6 md:pb-3 md:-mt-6 bg-neutral-900/95 backdrop-blur-md border-b border-neutral-800 md:rounded-t-2xl space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0 flex-1">
                 <button (click)="selectAudit(null)"
@@ -303,7 +307,7 @@
               </div>
 
               @if (isCommentExpanded()) {
-              <blockquote class="mt-2 pl-3 pr-2.5 py-2 bg-neutral-950/60 border-l-4 border-l-neutral-700 rounded-r-xl text-xs font-mono text-neutral-300 leading-relaxed whitespace-pre-wrap break-words max-h-[40vh] overflow-y-auto animate-fade-in">
+              <blockquote class="mt-2 pl-3 pr-2.5 py-2 bg-neutral-950/60 border-l-4 border-l-neutral-700 rounded-r-xl text-xs font-mono text-neutral-300 leading-relaxed whitespace-pre-wrap break-words max-h-[35vh] overflow-y-auto animate-fade-in">
                 {{ audit.comment }}
               </blockquote>
               }
